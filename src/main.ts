@@ -1,6 +1,7 @@
 import { around } from 'monkey-around';
 import {
   MarkdownView,
+  Notice,
   Platform,
   Plugin,
   TFile,
@@ -20,6 +21,7 @@ import { getParentWindow } from './dnd/util/getWindow';
 import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
 import { basicFrontmatter, frontmatterKey } from './parsers/common';
+import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
 
 interface WindowRegistry {
   viewMap: Map<string, KanbanView>;
@@ -67,6 +69,63 @@ export default class KanbanPlugin extends Plugin {
     await this.saveData(this.settings);
   }
 
+  private stopCardAlarm?: () => void;
+
+  private updateCardAlarm() {
+    this.stopCardAlarm?.();
+    this.stopCardAlarm = undefined;
+    if (!Platform.isDesktopApp || !Platform.isWin || !this.settings['flash-taskbar']) return;
+
+    let frame: {
+      flashFrame(enabled: boolean): void;
+      isDestroyed(): boolean;
+      isFocused(): boolean;
+    };
+    try {
+      const remote = window.require('electron').remote ?? window.require('@electron/remote');
+      frame = remote.getCurrentWindow();
+      if (!frame?.flashFrame) throw new Error('flashFrame unavailable');
+    } catch (error) {
+      console.warn('Kanban taskbar alarm', error);
+      new Notice(t('Taskbar flashing is unavailable in this version of Obsidian.'));
+      return;
+    }
+    let flashing = false;
+    const stopFlashing = () => {
+      if (flashing && !frame.isDestroyed()) frame.flashFrame(false);
+      flashing = false;
+    };
+    let lastCheck = Date.now();
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const since = lastCheck;
+      lastCheck = now;
+      if (frame.isDestroyed() || frame.isFocused()) return;
+
+      for (const manager of this.stateManagers.values()) {
+        const due = manager.state?.children.some((lane) =>
+          lane.children.some(({ data }) => {
+            const { date, time } = data.metadata;
+            const scheduled = time?.valueOf();
+            const complete = data.checked && data.checkChar === getTaskStatusDone();
+            return !complete && date && scheduled > since && scheduled <= now;
+          })
+        );
+        if (due) {
+          frame.flashFrame(true);
+          flashing = true;
+          break;
+        }
+      }
+    }, 1000 * 5);
+    window.addEventListener('focus', stopFlashing);
+    this.stopCardAlarm = () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', stopFlashing);
+      stopFlashing();
+    };
+  }
+
   unload(): void {
     super.unload();
     Promise.all(
@@ -78,6 +137,7 @@ export default class KanbanPlugin extends Plugin {
   }
 
   onunload() {
+    this.stopCardAlarm?.();
     this.MarkdownEditor = null;
     this.windowRegistry.forEach((reg, win) => {
       reg.viewStateReceivers.forEach((fn) => fn([]));
@@ -97,6 +157,7 @@ export default class KanbanPlugin extends Plugin {
 
   async onload() {
     await this.loadSettings();
+    this.updateCardAlarm();
 
     this.MarkdownEditor = getEditorClass(this.app);
 
@@ -117,7 +178,9 @@ export default class KanbanPlugin extends Plugin {
 
     this.settingsTab = new KanbanSettingsTab(this, {
       onSettingsChange: async (newSettings) => {
+        const alarmChanged = this.settings['flash-taskbar'] !== newSettings['flash-taskbar'];
         this.settings = newSettings;
+        if (alarmChanged) this.updateCardAlarm();
         await this.saveSettings();
 
         // Force a complete re-render when settings change

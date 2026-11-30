@@ -3,6 +3,7 @@ import {
   App,
   DropdownComponent,
   Modal,
+  Platform,
   PluginSettingTab,
   Setting,
   ToggleComponent,
@@ -90,6 +91,7 @@ export interface KanbanSettings {
   'tag-sort'?: TagSort[];
   'time-format'?: string;
   'time-trigger'?: string;
+  'flash-taskbar'?: boolean;
 }
 
 export interface KanbanViewSettings {
@@ -590,6 +592,17 @@ export class SettingsManager {
     });
 
     contentEl.createEl('h4', { text: t('Date & Time') });
+
+    if (!local && Platform.isDesktopApp && Platform.isWin) {
+      new Setting(contentEl)
+        .setName(t('Flash taskbar for card alarms'))
+        .setDesc(t('Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.'))
+        .addToggle((toggle) =>
+          toggle.setValue(this.settings['flash-taskbar'] ?? false).onChange((enabled) => {
+            this.applySettingsUpdate({ 'flash-taskbar': { $set: enabled } });
+          })
+        );
+    }
 
     new Setting(contentEl)
       .setName(t('Move dates to card footer'))

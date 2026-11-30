@@ -72,6 +72,11 @@ const lang: Partial<Lang> = {
     '활성화하면 각 카드에 체크박스가 표시됩니다.',
   'Reset to default': '기본값으로 초기화',
   'Date & Time': '날짜 및 시간',
+  'Flash taskbar for card alarms': '카드 알람 시 작업 표시줄 깜빡임',
+  'Taskbar flashing is unavailable in this version of Obsidian.':
+    '이 버전의 Obsidian에서는 작업 표시줄 깜빡임을 사용할 수 없습니다.',
+  'Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.':
+    '열린 보드의 미완료 카드에 지정한 날짜와 시간이 되면 작업 표시줄의 Obsidian 아이콘이 깜빡입니다.',
   'Date trigger': '날짜 선택기 트리거',
   'When this is typed, it will trigger the date selector':
     '이 텍스트를 입력하면 날짜 선택기가 표시됩니다.',

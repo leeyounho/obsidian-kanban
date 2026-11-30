@@ -78,6 +78,11 @@ const en = {
     'When toggled, a checkbox will be displayed with each card',
   'Reset to default': 'Reset to default',
   'Date & Time': 'Date & Time',
+  'Flash taskbar for card alarms': 'Flash taskbar for card alarms',
+  'Taskbar flashing is unavailable in this version of Obsidian.':
+    'Taskbar flashing is unavailable in this version of Obsidian.',
+  'Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.':
+    'Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.',
   'Date trigger': 'Date trigger',
   'When this is typed, it will trigger the date selector':
     'When this is typed, it will trigger the date selector',

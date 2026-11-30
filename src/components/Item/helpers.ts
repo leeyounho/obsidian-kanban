@@ -142,15 +142,16 @@ export function constructMenuDatePickerOnChange({
   };
 }
 
+const timeStepMinutes = 5;
+
 export function buildTimeArray(stateManager: StateManager) {
   const format = stateManager.getSetting('time-format');
   const time: string[] = [];
 
-  for (let i = 0; i < 24; i++) {
-    time.push(moment({ hour: i }).format(format));
-    time.push(moment({ hour: i, minute: 15 }).format(format));
-    time.push(moment({ hour: i, minute: 30 }).format(format));
-    time.push(moment({ hour: i, minute: 45 }).format(format));
+  for (let hour = 0; hour < 24; hour++) {
+    for (let minute = 0; minute < 60; minute += timeStepMinutes) {
+      time.push(moment({ hour, minute }).format(format));
+    }
   }
 
   return time;
@@ -221,7 +222,7 @@ export function constructTimePicker(
             setIcon(span, 'lucide-check');
           });
 
-          if (index % 4 === 0) {
+          if ((index * timeStepMinutes) % 60 === 0) {
             item.addClass('is-hour');
           }
 
