@@ -66,6 +66,11 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
   const itemBoundary: ContentBoundary = { start, end };
 
   let itemContent = getStringFromBoundary(md, itemBoundary);
+  const colorMarker = /^%%kanban-color:(#[\da-f]{6})%%(?: |$)/i.exec(itemContent);
+  if (colorMarker) {
+    itemContent = itemContent.slice(colorMarker[0].length);
+    itemBoundary.start += colorMarker[0].length;
+  }
 
   // Handle empty task
   if (itemContent === '[' + (item.checked ? item.checkChar : ' ') + ']') {
@@ -90,6 +95,7 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
   );
 
   const itemData: ItemData = {
+    backgroundColor: colorMarker?.[1],
     titleRaw: removeBlockId(dedentNewLines(replaceBrs(itemContent))),
     blockId: undefined,
     title: '',
@@ -337,6 +343,7 @@ export function updateItemContent(stateManager: StateManager, oldItem: Item, new
 
   const ast = parseFragment(stateManager, md);
   const itemData = listItemToItemData(stateManager, md, (ast.children[0] as List).children[0]);
+  itemData.backgroundColor = oldItem.data.backgroundColor;
   const newItem = update(oldItem, {
     data: {
       $set: itemData,
@@ -401,7 +408,9 @@ export function reparseBoard(stateManager: StateManager, board: Board) {
 }
 
 function itemToMd(item: Item) {
-  return `- [${item.data.checkChar}] ${addBlockId(indentNewLines(item.data.titleRaw), item)}`;
+  const color = item.data.backgroundColor;
+  const marker = color ? `%%kanban-color:${color}%% ` : '';
+  return `- [${item.data.checkChar}] ${marker}${addBlockId(indentNewLines(item.data.titleRaw), item)}`;
 }
 
 function laneToMd(lane: Lane) {

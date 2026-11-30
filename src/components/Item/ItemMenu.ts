@@ -6,6 +6,7 @@ import { Path } from 'src/dnd/types';
 import { moveEntity } from 'src/dnd/util/data';
 import { t } from 'src/lang/helpers';
 
+import { addCardColorMenu } from './CardColorMenu';
 import { BoardModifiers } from '../../helpers/boardModifiers';
 import { applyTemplate, escapeRegExpStr, generateInstanceId } from '../helpers';
 import { EditState, Item } from '../types';
@@ -50,6 +51,7 @@ export function useItemMenu({
           .onClick(() => setEditState(coordinates));
       });
 
+      addCardColorMenu(menu, stateManager, item, boardModifiers, coordinates);
       menu
         .addItem((i) => {
           i.setIcon('lucide-file-plus-2')

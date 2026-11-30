@@ -22,6 +22,7 @@ import { ItemContent } from './ItemContent';
 import { useItemMenu } from './ItemMenu';
 import { ItemMenuButton } from './ItemMenuButton';
 import { ItemMetadata } from './MetadataTable';
+import { getCardColorStyle } from './cardColors';
 import { getItemClassModifiers } from './helpers';
 
 export interface DraggableItemProps {
@@ -113,6 +114,8 @@ const ItemInner = memo(function ItemInner({
       onDblClick={onDoubleClick}
       onContextMenu={onContextMenu}
       className={c('item-content-wrapper')}
+      data-custom-background={item.data.backgroundColor ? true : undefined}
+      style={getCardColorStyle(item.data.backgroundColor)}
       {...ignoreAttr}
     >
       <div className={c('item-title-wrapper')} {...ignoreAttr}>

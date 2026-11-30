@@ -697,12 +697,48 @@ button.kanban-plugin__new-item-button {
   }
 }
 
+.kanban-plugin__color-swatch {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.5em;
+  vertical-align: -0.1em;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 3px;
+}
+
 .kanban-plugin__item-content-wrapper {
-  background: var(--background-primary);
+  background: var(--kanban-card-background, var(--background-primary));
+
+  &[data-custom-background] {
+    color: var(--kanban-card-foreground);
+    --text-normal: var(--kanban-card-foreground);
+    --text-muted: var(--kanban-card-foreground);
+    --text-faint: var(--kanban-card-foreground);
+    --icon-color: var(--kanban-card-foreground);
+    --link-color: var(--kanban-card-foreground);
+    --link-color-hover: var(--kanban-card-foreground);
+    --link-external-color: var(--kanban-card-foreground);
+    --link-external-color-hover: var(--kanban-card-foreground);
+    --link-unresolved-color: var(--kanban-card-foreground);
+    --link-unresolved-opacity: 1;
+    --link-decoration: underline;
+    --link-external-decoration: underline;
+    --tag-color: var(--kanban-card-foreground);
+    --tag-background: transparent;
+    --date-color: var(--kanban-card-foreground);
+    --date-background-color: transparent;
+
+    .kanban-plugin__item-task-inline-metadata-item,
+    .kanban-plugin__item-task-metadata-item,
+    .markdown-source-view.mod-cm6 {
+      background-color: var(--kanban-card-background);
+    }
+  }
 }
 
 .kanban-plugin__item-title-wrapper {
-  background: var(--background-primary);
+  background: var(--kanban-card-background, var(--background-primary));
   display: flex;
   padding-block: 6px;
   padding-inline: 8px;
@@ -793,7 +829,7 @@ button.kanban-plugin__new-item-button {
 }
 
 .kanban-plugin__item-metadata-wrapper:not(:empty) {
-  background-color: var(--background-primary-alt);
+  background-color: var(--kanban-card-background, var(--background-primary-alt));
   padding-inline: 8px;
   padding-block: 6px;
 }
