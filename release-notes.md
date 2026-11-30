@@ -1,3 +1,4 @@
-10e8f35 Fix #964; Slow/erratic edit behavior when main window isn't visible
-fffc03b Fix #972; Updating date file metadata doesn't update card
-fa58d49 Fix #971; Duplicate block IDs when copying link to card
+- Windows에서 열린 보드의 미완료 카드가 예정 시각에 도달하면 작업 표시줄 아이콘을 깜빡이도록 설정할 수 있습니다. Kanban 설정의 **날짜 및 시간 → 카드 알람 시 작업 표시줄 깜빡임**에서 켜세요.
+- 알람 팝업에는 보드명, 목록명, 카드 제목, 예정 시각이 표시됩니다. 같은 시각에 만료된 카드는 한 팝업에 모이며, 직접 닫을 때까지 유지됩니다.
+- `@@` 시간 선택 목록이 5분 간격을 지원합니다. 카드에 날짜나 시간이 여러 개 있으면 클릭한 항목을 개별 수정할 수 있습니다.
+- Windows에서는 `Kanban-local-windows.zip`을 풀고 `Install-Kanban.cmd`를 실행해 설치할 수 있습니다.
