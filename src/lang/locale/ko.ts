@@ -73,6 +73,7 @@ const lang: Partial<Lang> = {
   'Reset to default': '기본값으로 초기화',
   'Date & Time': '날짜 및 시간',
   'Flash taskbar for card alarms': '카드 알람 시 작업 표시줄 깜빡임',
+  'Scheduled card alarm': '카드 예정 시각이 되었습니다',
   'Taskbar flashing is unavailable in this version of Obsidian.':
     '이 버전의 Obsidian에서는 작업 표시줄 깜빡임을 사용할 수 없습니다.',
   'Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.':

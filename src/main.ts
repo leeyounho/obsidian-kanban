@@ -87,8 +87,8 @@ export default class KanbanPlugin extends Plugin {
       if (!frame?.flashFrame) throw new Error('flashFrame unavailable');
     } catch (error) {
       console.warn('Kanban taskbar alarm', error);
+      frame = undefined;
       new Notice(t('Taskbar flashing is unavailable in this version of Obsidian.'));
-      return;
     }
     let flashing = false;
     const stopFlashing = () => {
@@ -100,22 +100,26 @@ export default class KanbanPlugin extends Plugin {
       const now = Date.now();
       const since = lastCheck;
       lastCheck = now;
-      if (frame.isDestroyed() || frame.isFocused()) return;
-
+      const dueCards: string[] = [];
       for (const manager of this.stateManagers.values()) {
-        const due = manager.state?.children.some((lane) =>
-          lane.children.some(({ data }) => {
+        for (const lane of manager.state?.children ?? []) {
+          for (const { data } of lane.children) {
             const { date, time } = data.metadata;
             const scheduled = time?.valueOf();
             const complete = data.checked && data.checkChar === getTaskStatusDone();
-            return !complete && date && scheduled > since && scheduled <= now;
-          })
-        );
-        if (due) {
-          frame.flashFrame(true);
-          flashing = true;
-          break;
+            if (!complete && date && scheduled > since && scheduled <= now) {
+              const title = data.titleSearchRaw.trim() || data.titleRaw;
+              dueCards.push(`${manager.file.basename} › ${lane.data.title} · ${time.format(manager.getSetting('time-format'))}\n${title}`);
+            }
+          }
         }
+      }
+      if (dueCards.length === 0) return;
+
+      new Notice([t('Scheduled card alarm'), ...dueCards].join('\n\n'), 0);
+      if (frame && !frame.isDestroyed() && !frame.isFocused()) {
+        frame.flashFrame(true);
+        flashing = true;
       }
     }, 1000 * 5);
     window.addEventListener('focus', stopFlashing);

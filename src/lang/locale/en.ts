@@ -79,6 +79,7 @@ const en = {
   'Reset to default': 'Reset to default',
   'Date & Time': 'Date & Time',
   'Flash taskbar for card alarms': 'Flash taskbar for card alarms',
+  'Scheduled card alarm': 'Scheduled card alarm',
   'Taskbar flashing is unavailable in this version of Obsidian.':
     'Taskbar flashing is unavailable in this version of Obsidian.',
   'Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.':
