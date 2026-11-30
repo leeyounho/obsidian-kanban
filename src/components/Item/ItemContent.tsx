@@ -1,4 +1,5 @@
 import { EditorView } from '@codemirror/view';
+import { moment } from 'obsidian';
 import { memo } from 'preact/compat';
 import {
   Dispatch,
@@ -25,6 +26,7 @@ import { EditState, EditingState, Item, isEditing } from '../types';
 import { DateAndTime, RelativeDate } from './DateAndTime';
 import { InlineMetadata } from './InlineMetadata';
 import {
+  InlinePickerTarget,
   constructDatePicker,
   constructMenuDatePickerOnChange,
   constructMenuTimePickerOnChange,
@@ -36,7 +38,11 @@ export function useDatePickers(item: Item, explicitPath?: Path) {
   const path = explicitPath || useNestedEntityPath();
 
   return useMemo(() => {
-    const onEditDate = (e: MouseEvent) => {
+    const onEditDate = (
+      e: MouseEvent,
+      target?: InlinePickerTarget,
+      selected = item.data.metadata.date
+    ) => {
       constructDatePicker(
         e.view,
         stateManager,
@@ -46,13 +52,18 @@ export function useDatePickers(item: Item, explicitPath?: Path) {
           boardModifiers,
           item,
           hasDate: true,
+          target,
           path,
         }),
-        item.data.metadata.date?.toDate()
+        selected?.toDate()
       );
     };
 
-    const onEditTime = (e: MouseEvent) => {
+    const onEditTime = (
+      e: MouseEvent,
+      target?: InlinePickerTarget,
+      selected = item.data.metadata.time
+    ) => {
       constructTimePicker(
         e.view, // Preact uses real events, so this is safe
         stateManager,
@@ -62,9 +73,10 @@ export function useDatePickers(item: Item, explicitPath?: Path) {
           boardModifiers,
           item,
           hasTime: true,
+          target,
           path,
         }),
-        item.data.metadata.time
+        selected
       );
     };
 
@@ -218,10 +230,20 @@ export const ItemContent = memo(function ItemContent({
   const onWrapperClick = useCallback(
     (e: MouseEvent) => {
       if (e.targetNode.instanceOf(HTMLElement)) {
-        if (e.targetNode.hasClass(c('item-metadata-date'))) {
-          onEditDate(e);
-        } else if (e.targetNode.hasClass(c('item-metadata-time'))) {
-          onEditTime(e);
+        const field = e.targetNode.closest<HTMLElement>(
+          `.${c('item-metadata-date')}, .${c('item-metadata-time')}`
+        );
+        if (!field) return;
+        const picker = field.hasClass(c('item-metadata-date')) ? onEditDate : onEditTime;
+        const data = field.parentElement?.dataset;
+        if (data?.token) {
+          picker(
+            e,
+            { token: decodeURIComponent(data.token), occurrence: Number(data.occurrence) },
+            moment(data.date)
+          );
+        } else {
+          picker(e);
         }
       }
     },

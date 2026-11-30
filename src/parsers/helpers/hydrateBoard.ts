@@ -37,6 +37,13 @@ export function preprocessTitle(stateManager: StateManager, title: string) {
     return { wrapperClass: baseClass, wrapperStyle };
   };
 
+  const occurrences = new Map<string, number>();
+  const editableAttributes = (token: string) => {
+    const occurrence = occurrences.get(token) ?? 0;
+    occurrences.set(token, occurrence + 1);
+    return `data-token="${encodeURIComponent(token)}" data-occurrence="${occurrence}"`;
+  };
+
   title = title.replace(
     new RegExp(`(^|\\s)${escapeRegExpStr(dateTrigger)}\\[\\[([^\\]]+)\\]\\]`, 'g'),
     (match, space, content) => {
@@ -66,10 +73,11 @@ export function preprocessTitle(stateManager: StateManager, title: string) {
     (match, space, content) => {
       const parsed = moment(content, dateFormat);
       if (!parsed.isValid()) return match;
+      const attributes = editableAttributes(match.slice(space.length));
       date = parsed;
       if (!dateColor) dateColor = getDateColor(parsed);
       const { wrapperClass, wrapperStyle } = getWrapperStyles(c('preview-date-wrapper'));
-      return `${space}<span data-date="${date.toISOString()}" class="${wrapperClass} ${c('date')}"${wrapperStyle}><span class="${c('preview-date')} ${c('item-metadata-date')}">${parsed.format(dateDisplayFormat)}</span></span>`;
+      return `${space}<span ${attributes} data-date="${date.toISOString()}" class="${wrapperClass} ${c('date')}"${wrapperStyle}><span class="${c('preview-date')} ${c('item-metadata-date')}">${parsed.format(dateDisplayFormat)}</span></span>`;
     }
   );
 
@@ -78,6 +86,7 @@ export function preprocessTitle(stateManager: StateManager, title: string) {
     (match, space, content) => {
       const parsed = moment(content, timeFormat);
       if (!parsed.isValid()) return match;
+      const attributes = editableAttributes(match.slice(space.length));
 
       if (!date) {
         date = parsed;
@@ -89,7 +98,7 @@ export function preprocessTitle(stateManager: StateManager, title: string) {
       }
 
       const { wrapperClass, wrapperStyle } = getWrapperStyles(c('preview-time-wrapper'));
-      return `${space}<span data-date="${date.toISOString()}" class="${wrapperClass} ${c('date')}"${wrapperStyle}><span class="${c('preview-time')} ${c('item-metadata-time')}">${parsed.format(timeFormat)}</span></span>`;
+      return `${space}<span ${attributes} data-date="${date.toISOString()}" class="${wrapperClass} ${c('date')}"${wrapperStyle}><span class="${c('preview-time')} ${c('item-metadata-time')}">${parsed.format(timeFormat)}</span></span>`;
     }
   );
 

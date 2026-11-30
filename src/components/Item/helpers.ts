@@ -83,11 +83,25 @@ export function constructDatePicker(
   );
 }
 
+export interface InlinePickerTarget {
+  token: string;
+  occurrence: number;
+}
+
+function replaceInlineToken(title: string, target: InlinePickerTarget, replacement: string) {
+  const pattern = new RegExp(`(^|\\s)${escapeRegExpStr(target.token)}`, 'g');
+  let occurrence = 0;
+  return title.replace(pattern, (match, space) =>
+    occurrence++ === target.occurrence ? space + replacement : match
+  );
+}
+
 interface ConstructMenuDatePickerOnChangeParams {
   stateManager: StateManager;
   boardModifiers: BoardModifiers;
   item: Item;
   hasDate: boolean;
+  target?: InlinePickerTarget;
   path: Path;
 }
 
@@ -96,6 +110,7 @@ export function constructMenuDatePickerOnChange({
   boardModifiers,
   item,
   hasDate,
+  target,
   path,
 }: ConstructMenuDatePickerOnChangeParams) {
   const dateFormat = stateManager.getSetting('date-format');
@@ -115,7 +130,9 @@ export function constructMenuDatePickerOnChange({
 
     let titleRaw = item.data.titleRaw;
 
-    if (hasDate) {
+    if (target) {
+      titleRaw = replaceInlineToken(titleRaw, target, `${dateTrigger}${wrappedDate}`);
+    } else if (hasDate) {
       titleRaw = item.data.titleRaw.replace(dateRegEx, `$1${dateTrigger}${wrappedDate}`);
     } else {
       titleRaw = `${item.data.titleRaw} ${dateTrigger}${wrappedDate}`;
@@ -247,6 +264,7 @@ interface ConstructMenuTimePickerOnChangeParams {
   boardModifiers: BoardModifiers;
   item: Item;
   hasTime: boolean;
+  target?: InlinePickerTarget;
   path: Path;
 }
 
@@ -255,6 +273,7 @@ export function constructMenuTimePickerOnChange({
   boardModifiers,
   item,
   hasTime,
+  target,
   path,
 }: ConstructMenuTimePickerOnChangeParams) {
   const timeTrigger = stateManager.getSetting('time-trigger');
@@ -263,7 +282,9 @@ export function constructMenuTimePickerOnChange({
   return (time: string) => {
     let titleRaw = item.data.titleRaw;
 
-    if (hasTime) {
+    if (target) {
+      titleRaw = replaceInlineToken(titleRaw, target, `${timeTrigger}{${time}}`);
+    } else if (hasTime) {
       titleRaw = item.data.titleRaw.replace(timeRegEx, `$1${timeTrigger}{${time}}`);
     } else {
       titleRaw = `${item.data.titleRaw} ${timeTrigger}{${time}}`;
