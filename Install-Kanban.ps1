@@ -24,8 +24,8 @@ try {
     $destination = Join-Path $vaults[$index] '.obsidian\plugins\obsidian-custom-kanban'
     [void][IO.Directory]::CreateDirectory($destination)
     Copy-Item -LiteralPath $files -Destination $destination -Force
-    Write-Host "Installed custom kanban in $destination"
-    Write-Host 'Restart Obsidian, disable the previous Kanban plugin, then enable custom kanban under Settings > Community plugins.'
+    Write-Host "Installed Custom Kanban in $destination"
+    Write-Host 'Restart Obsidian, disable the previous Kanban plugin, then enable Custom Kanban under Settings > Community plugins.'
 } catch {
     Write-Host "Installation failed: $_"
     exit 1

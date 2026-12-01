@@ -1,8 +1,8 @@
 ## 설치 및 이전
 
-플러그인 이름은 **custom kanban**, ID는 `obsidian-custom-kanban`입니다. Windows에서는 `Kanban-local-windows.zip`을 풀고 `Install-Kanban.cmd`를 실행하세요. 수동 설치 시에는 `main.js`, `manifest.json`, `styles.css`를 보관함의 `.obsidian/plugins/obsidian-custom-kanban/`에 넣으세요.
+플러그인 이름은 **Custom Kanban**, ID는 `obsidian-custom-kanban`입니다. Windows에서는 `Kanban-local-windows.zip`을 풀고 `Install-Kanban.cmd`를 실행하세요. 수동 설치 시에는 `main.js`, `manifest.json`, `styles.css`를 보관함의 `.obsidian/plugins/obsidian-custom-kanban/`에 넣으세요.
 
-기존 Kanban에서 전환하려면 커뮤니티 플러그인 설정에서 기존 플러그인을 끈 뒤 **custom kanban**을 켜세요. 보드 Markdown 파일은 그대로 열 수 있습니다. 기존 전체 설정과 파일 탐색기 고정 목록을 가져오려면 Obsidian을 닫고, 새 플러그인 폴더에 아직 `data.json`이 없을 때 기존 `.obsidian/plugins/obsidian-kanban/data.json`을 복사하세요.
+기존 Kanban에서 전환하려면 커뮤니티 플러그인 설정에서 기존 플러그인을 끈 뒤 **Custom Kanban**을 켜세요. 보드 Markdown 파일은 그대로 열 수 있습니다. 기존 전체 설정과 파일 탐색기 고정 목록을 가져오려면 Obsidian을 닫고, 새 플러그인 폴더에 아직 `data.json`이 없을 때 기존 `.obsidian/plugins/obsidian-kanban/data.json`을 복사하세요.
 
 ## 변경 사항
 
