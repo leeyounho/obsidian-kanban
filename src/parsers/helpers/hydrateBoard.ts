@@ -51,7 +51,7 @@ export function preprocessTitle(stateManager: StateManager, title: string) {
       if (!parsed.isValid()) return match;
       date = parsed;
       const linkPath = app.metadataCache.getFirstLinkpathDest(content, stateManager.file.path);
-      if (!dateColor) dateColor = getDateColor(parsed);
+      dateColor = getDateColor(parsed);
       const { wrapperClass, wrapperStyle } = getWrapperStyles(c('preview-date-wrapper'));
       return `${space}<span data-date="${date.toISOString()}" class="${wrapperClass} ${c('date')} ${c('preview-date-link')}"${wrapperStyle}><a class="${c('preview-date')} internal-link" data-href="${linkPath?.path ?? content}" href="${linkPath?.path ?? content}" target="_blank" rel="noopener">${parsed.format(dateDisplayFormat)}</a></span>`;
     }
@@ -63,7 +63,7 @@ export function preprocessTitle(stateManager: StateManager, title: string) {
       if (!parsed.isValid()) return match;
       date = parsed;
       const linkPath = app.metadataCache.getFirstLinkpathDest(content, stateManager.file.path);
-      if (!dateColor) dateColor = getDateColor(parsed);
+      dateColor = getDateColor(parsed);
       const { wrapperClass, wrapperStyle } = getWrapperStyles(c('preview-date-wrapper'));
       return `${space}<span data-date="${date.toISOString()}" class="${wrapperClass} ${c('date')} ${c('preview-date-link')}"${wrapperStyle}><a class="${c('preview-date')} internal-link" data-href="${linkPath?.path ?? content}" href="${linkPath?.path ?? content}" target="_blank" rel="noopener">${parsed.format(dateDisplayFormat)}</a></span>`;
     }
@@ -75,7 +75,7 @@ export function preprocessTitle(stateManager: StateManager, title: string) {
       if (!parsed.isValid()) return match;
       const attributes = editableAttributes(match.slice(space.length));
       date = parsed;
-      if (!dateColor) dateColor = getDateColor(parsed);
+      dateColor = getDateColor(parsed);
       const { wrapperClass, wrapperStyle } = getWrapperStyles(c('preview-date-wrapper'));
       return `${space}<span ${attributes} data-date="${date.toISOString()}" class="${wrapperClass} ${c('date')}"${wrapperStyle}><span class="${c('preview-date')} ${c('item-metadata-date')}">${parsed.format(dateDisplayFormat)}</span></span>`;
     }

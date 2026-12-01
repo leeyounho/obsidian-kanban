@@ -301,10 +301,10 @@ export function getDateColorFn(dateColors: DateColor[]) {
       }
 
       if (key.direction === 'before') {
-        return date.isBetween(o[0], now, granularity, '[]');
+        return date.isBetween(now.clone().subtract(key.distance, key.unit), now, granularity, '[]');
       }
 
-      return date.isBetween(now, o[0], granularity, '[]');
+      return date.isBetween(now, now.clone().add(key.distance, key.unit), granularity, '[]');
     });
 
     if (result) {

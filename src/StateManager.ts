@@ -11,9 +11,12 @@ import { BaseFormat, frontmatterKey, shouldRefreshBoard } from './parsers/common
 import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
 import {
   defaultArchiveLimit,
+  defaultDateColors,
   defaultDateTrigger,
+  defaultHideCardCount,
   defaultLaneWidth,
   defaultMetadataPosition,
+  defaultNewCardInsertionMethod,
   defaultProgressIcon,
   defaultTimeTrigger,
 } from './settingHelpers';
@@ -249,12 +252,16 @@ export class StateManager {
       'time-trigger': this.getSettingRaw('time-trigger', suppliedSettings) || defaultTimeTrigger,
       'link-date-to-daily-note': this.getSettingRaw('link-date-to-daily-note', suppliedSettings),
       'lane-width': this.getSettingRaw('lane-width', suppliedSettings) ?? defaultLaneWidth,
+      'hide-card-count': this.getSettingRaw('hide-card-count', suppliedSettings) ?? defaultHideCardCount,
+      'new-card-insertion-method':
+        this.getSettingRaw('new-card-insertion-method', suppliedSettings) ?? defaultNewCardInsertionMethod,
       'progress-icon': this.getSettingRaw('progress-icon', suppliedSettings) ?? defaultProgressIcon,
       'max-archive-size': this.getSettingRaw('max-archive-size', suppliedSettings) ?? defaultArchiveLimit,
       'move-dates': this.getSettingRaw('move-dates', suppliedSettings) ?? false,
       'move-tags': this.getSettingRaw('move-tags', suppliedSettings),
       'move-task-metadata': this.getSettingRaw('move-task-metadata', suppliedSettings) ?? false,
       'metadata-keys': metadataKeys,
+      'archive-with-date': this.getSettingRaw('archive-with-date', suppliedSettings) ?? true,
       'archive-date-separator': this.getSettingRaw('archive-date-separator') || '',
       'archive-date-format': archiveDateFormat,
       'show-add-list': this.getSettingRaw('show-add-list', suppliedSettings) ?? true,
@@ -266,7 +273,7 @@ export class StateManager {
       'show-set-view': this.getSettingRaw('show-set-view', suppliedSettings) ?? false,
       'tag-colors': this.getSettingRaw('tag-colors', suppliedSettings) ?? [],
       'tag-sort': this.getSettingRaw('tag-sort', suppliedSettings) ?? [],
-      'date-colors': this.getSettingRaw('date-colors', suppliedSettings) ?? [],
+      'date-colors': this.getSettingRaw('date-colors', suppliedSettings) ?? defaultDateColors,
       'tag-action': this.getSettingRaw('tag-action', suppliedSettings) ?? 'obsidian',
     };
   }

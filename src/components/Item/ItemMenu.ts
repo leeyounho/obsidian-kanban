@@ -52,19 +52,6 @@ export function useItemMenu({
       });
 
       addCardColorMenu(menu, stateManager, item, boardModifiers, coordinates);
-      if (!item.data.checked) {
-        menu.addItem((entry) =>
-          entry
-            .setTitle(t('In progress'))
-            .setChecked(!!item.data.inProgress)
-            .onClick(() => {
-              boardModifiers.updateItem(path, {
-                ...item,
-                data: { ...item.data, inProgress: !item.data.inProgress },
-              });
-            })
-        );
-      }
       menu
         .addItem((i) => {
           i.setIcon('lucide-file-plus-2')

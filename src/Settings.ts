@@ -41,7 +41,11 @@ import {
   defaultArchiveLimit,
   defaultLaneWidth,
   defaultProgressIcon,
+  defaultFlashTaskbar,
+  defaultDateColors,
+  defaultHideCardCount,
   defaultMetadataPosition,
+  defaultNewCardInsertionMethod,
   defaultTimeTrigger,
   getListOptions,
 } from './settingHelpers';
@@ -296,11 +300,11 @@ export class SettingsManager {
 
         const [value, globalValue] = this.getSetting('new-card-insertion-method', local);
 
-        dropdown.setValue((value as string) || (globalValue as string) || 'append');
+        dropdown.setValue((value ?? globalValue ?? defaultNewCardInsertionMethod) as string);
         dropdown.onChange((value) => {
           this.applySettingsUpdate({
             'new-card-insertion-method': {
-              $set: value as 'prepend' | 'append',
+              $set: value as KanbanSettings['new-card-insertion-method'],
             },
           });
         });
@@ -318,11 +322,7 @@ export class SettingsManager {
 
             const [value, globalValue] = this.getSetting('hide-card-count', local);
 
-            if (value !== undefined) {
-              toggle.setValue(value as boolean);
-            } else if (globalValue !== undefined) {
-              toggle.setValue(globalValue as boolean);
-            }
+            toggle.setValue((value ?? globalValue ?? defaultHideCardCount) as boolean);
 
             toggle.onChange((newValue) => {
               this.applySettingsUpdate({
@@ -337,7 +337,7 @@ export class SettingsManager {
               .setTooltip(t('Reset to default'))
               .onClick(() => {
                 const [, globalValue] = this.getSetting('hide-card-count', local);
-                toggleComponent.setValue(!!globalValue);
+                toggleComponent.setValue((globalValue as boolean) ?? defaultHideCardCount);
 
                 this.applySettingsUpdate({
                   $unset: ['hide-card-count'],
@@ -930,9 +930,9 @@ export class SettingsManager {
       });
 
     new Setting(contentEl).then((setting) => {
-      const [value] = this.getSetting('date-colors', local);
+      const [value, globalValue] = this.getSetting('date-colors', local);
 
-      const keys: DateColorSetting[] = ((value || []) as DateColor[]).map((k) => {
+      const keys: DateColorSetting[] = ((value ?? globalValue ?? defaultDateColors) as DateColor[]).map((k) => {
         return {
           ...DateColorSettingTemplate,
           id: generateInstanceId(),
@@ -984,11 +984,7 @@ export class SettingsManager {
 
             const [value, globalValue] = this.getSetting('archive-with-date', local);
 
-            if (value !== undefined) {
-              toggle.setValue(value as boolean);
-            } else if (globalValue !== undefined) {
-              toggle.setValue(globalValue as boolean);
-            }
+            toggle.setValue((value ?? globalValue ?? true) as boolean);
 
             toggle.onChange((newValue) => {
               this.applySettingsUpdate({
@@ -1003,7 +999,7 @@ export class SettingsManager {
               .setTooltip(t('Reset to default'))
               .onClick(() => {
                 const [, globalValue] = this.getSetting('archive-with-date', local);
-                toggleComponent.setValue(!!globalValue);
+                toggleComponent.setValue((globalValue as boolean) ?? true);
 
                 this.applySettingsUpdate({
                   $unset: ['archive-with-date'],
@@ -1596,7 +1592,7 @@ export class SettingsManager {
         .setName(t('Flash taskbar for card alarms'))
         .setDesc(t('Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.'))
         .addToggle((toggle) =>
-          toggle.setValue(this.settings['flash-taskbar'] ?? false).onChange((enabled) => {
+          toggle.setValue(this.settings['flash-taskbar'] ?? defaultFlashTaskbar).onChange((enabled) => {
             this.applySettingsUpdate({ 'flash-taskbar': { $set: enabled } });
           })
         );

@@ -1,5 +1,5 @@
 
-This setting changes where new cards are inserted into a list, and also where the `Add a card` button is placed. New cards are appended to the list by default.
+This setting changes where new cards are inserted into a list, and also where the `Add a card` button is placed. The default is **Prepend (compact)**, which adds new cards at the top of the list.
 
 
 ### Append

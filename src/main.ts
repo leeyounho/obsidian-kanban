@@ -23,6 +23,7 @@ import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
 import { basicFrontmatter, frontmatterKey } from './parsers/common';
 import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
+import { defaultFlashTaskbar } from './settingHelpers';
 
 interface WindowRegistry {
   viewMap: Map<string, KanbanView>;
@@ -85,7 +86,8 @@ export default class KanbanPlugin extends Plugin {
   private updateCardAlarm() {
     this.stopCardAlarm?.();
     this.stopCardAlarm = undefined;
-    if (!Platform.isDesktopApp || !Platform.isWin || !this.settings['flash-taskbar']) return;
+    const flashTaskbar = this.settings['flash-taskbar'] ?? defaultFlashTaskbar;
+    if (!Platform.isDesktopApp || !Platform.isWin || !flashTaskbar) return;
 
     let frame: {
       flashFrame(enabled: boolean): void;

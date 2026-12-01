@@ -195,8 +195,7 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
           if (inDropArea) {
             const parent = getEntityFromPath(destinationStateManager.state, dropPath);
             const shouldAppend =
-              (destinationStateManager.getSetting('new-card-insertion-method') || 'append') ===
-              'append';
+              destinationStateManager.getSetting('new-card-insertion-method') === 'append';
 
             if (shouldAppend) dropPath.push(parent.children.length);
             else dropPath.push(0);
