@@ -6,6 +6,9 @@ import { KanbanSettings, SettingsManager } from './Settings';
 import { getTemplatePlugins } from './components/helpers';
 import { t } from './lang/helpers';
 
+export const defaultLaneWidth = 400;
+export const defaultArchiveLimit = 1000;
+export const defaultProgressIcon = 'check';
 export const defaultDateTrigger = '@';
 export const defaultTimeTrigger = '@@';
 export const defaultMetadataPosition = 'body';

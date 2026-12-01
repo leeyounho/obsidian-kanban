@@ -72,7 +72,12 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
     itemBoundary.start += colorMarker[0].length;
   }
 
-  // Handle empty task
+  const progressMarker = /^%%kanban-in-(progress|idle)(?::(circle|check|cross))?%%(?: |$)/.exec(itemContent);
+  if (progressMarker) {
+    itemContent = itemContent.slice(progressMarker[0].length);
+    itemBoundary.start += progressMarker[0].length;
+  }
+
   if (itemContent === '[' + (item.checked ? item.checkChar : ' ') + ']') {
     itemContent = '';
   }
@@ -96,6 +101,8 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
 
   const itemData: ItemData = {
     backgroundColor: colorMarker?.[1],
+    inProgress: progressMarker?.[1] === 'progress' && !item.checked,
+    progressIcon: progressMarker?.[2] as ItemData['progressIcon'],
     titleRaw: removeBlockId(dedentNewLines(replaceBrs(itemContent))),
     blockId: undefined,
     title: '',
@@ -344,6 +351,8 @@ export function updateItemContent(stateManager: StateManager, oldItem: Item, new
   const ast = parseFragment(stateManager, md);
   const itemData = listItemToItemData(stateManager, md, (ast.children[0] as List).children[0]);
   itemData.backgroundColor = oldItem.data.backgroundColor;
+  itemData.inProgress = oldItem.data.inProgress;
+  itemData.progressIcon = oldItem.data.progressIcon;
   const newItem = update(oldItem, {
     data: {
       $set: itemData,
@@ -410,7 +419,12 @@ export function reparseBoard(stateManager: StateManager, board: Board) {
 function itemToMd(item: Item) {
   const color = item.data.backgroundColor;
   const marker = color ? `%%kanban-color:${color}%% ` : '';
-  return `- [${item.data.checkChar}] ${marker}${addBlockId(indentNewLines(item.data.titleRaw), item)}`;
+  const active = item.data.inProgress && !item.data.checked;
+  const icon = item.data.progressIcon;
+  const progress = active || icon
+    ? `%%kanban-in-${active ? 'progress' : 'idle'}${icon ? ':' + icon : ''}%% `
+    : '';
+  return `- [${item.data.checkChar}] ${marker}${progress}${addBlockId(indentNewLines(item.data.titleRaw), item)}`;
 }
 
 function laneToMd(lane: Lane) {

@@ -2,6 +2,18 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  'Show date and time actions in the card menu': '카드 메뉴에 날짜·시간 작업 표시',
+  'Pin notes in File explorer': '파일 탐색기에서 노트 고정',
+  'Pin note to top': '노트를 맨 위에 고정',
+  'Unpin note': '노트 고정 해제',
+  'In progress': '진행 중',
+  'Default left-click icon': '좌클릭 기본 아이콘',
+  'Click to toggle progress. Right-click to choose an icon.': '좌클릭으로 진행 중 표시를 켜거나 끄고, 우클릭으로 아이콘을 선택합니다.',
+  'Half-filled circle': '반쪽 채운 원',
+  'Green check': '초록색 체크',
+  'Red X': '빨간색 X',
+  'Hide the empty progress circle by default': '평소에 빈 원 숨기기',
+  'Show the empty circle on hover or keyboard focus.': '카드에 마우스를 올리거나 키보드로 버튼에 포커스하면 빈 원이 보입니다.',
   // main.ts
   'Open as kanban board': '칸반 보드로 열기',
   'Create new board': '새 보드 만들기',

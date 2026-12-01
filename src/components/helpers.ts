@@ -71,6 +71,7 @@ export function maybeCompleteForMove(
       if (i === thisIndex) {
         next = destinationStateManager.getNewItem(str, checkChars[i]);
         next.data.backgroundColor = item.data.backgroundColor;
+        next.data.progressIcon = item.data.progressIcon;
       } else {
         replacement = destinationStateManager.getNewItem(str, checkChars[i]);
       }
@@ -86,6 +87,7 @@ export function maybeCompleteForMove(
         checked: {
           $set: newShouldComplete,
         },
+        inProgress: { $set: false },
         checkChar: {
           $set: newShouldComplete ? getTaskStatusDone() : ' ',
         },

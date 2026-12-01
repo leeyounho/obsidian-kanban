@@ -77,7 +77,11 @@ export interface ItemMetadata {
   inlineMetadata?: InlineField[];
 }
 
+export type ProgressIcon = 'circle' | 'check' | 'cross';
+
 export interface ItemData {
+  inProgress?: boolean;
+  progressIcon?: ProgressIcon;
   backgroundColor?: string;
   blockId?: string;
   checked: boolean;

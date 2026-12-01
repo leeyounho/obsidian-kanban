@@ -18,6 +18,7 @@ import { KanbanSettings, KanbanSettingsTab } from './Settings';
 import { StateManager } from './StateManager';
 import { DateSuggest, TimeSuggest } from './components/Editor/suggest';
 import { getParentWindow } from './dnd/util/getWindow';
+import { registerExplorerPins } from './explorerPins';
 import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
 import { basicFrontmatter, frontmatterKey } from './parsers/common';
@@ -60,13 +61,23 @@ export default class KanbanPlugin extends Plugin {
   _loaded: boolean = false;
 
   isShiftPressed: boolean = false;
+  pinnedNotes = new Set<string>();
+  private pendingSave: Promise<void> = Promise.resolve();
 
   async loadSettings() {
-    this.settings = Object.assign({}, await this.loadData());
+    const { pinnedNotes, ...settings } = (await this.loadData()) ?? {};
+    this.settings = settings;
+    if (Array.isArray(pinnedNotes)) {
+      this.pinnedNotes = new Set(pinnedNotes.filter((path) => typeof path === 'string'));
+    }
   }
 
   async saveSettings() {
-    await this.saveData(this.settings);
+    const save = this.pendingSave.then(() =>
+      this.saveData({ ...this.settings, pinnedNotes: Array.from(this.pinnedNotes) })
+    );
+    this.pendingSave = save.catch((error) => console.error('Kanban settings save failed', error));
+    return save;
   }
 
   private stopCardAlarm?: () => void;
@@ -161,6 +172,7 @@ export default class KanbanPlugin extends Plugin {
 
   async onload() {
     await this.loadSettings();
+    const refreshExplorerPins = registerExplorerPins(this);
     this.updateCardAlarm();
 
     this.MarkdownEditor = getEditorClass(this.app);
@@ -183,7 +195,9 @@ export default class KanbanPlugin extends Plugin {
     this.settingsTab = new KanbanSettingsTab(this, {
       onSettingsChange: async (newSettings) => {
         const alarmChanged = this.settings['flash-taskbar'] !== newSettings['flash-taskbar'];
+        const pinsChanged = this.settings['pin-explorer-notes'] !== newSettings['pin-explorer-notes'];
         this.settings = newSettings;
+        if (pinsChanged) refreshExplorerPins();
         if (alarmChanged) this.updateCardAlarm();
         await this.saveSettings();
 

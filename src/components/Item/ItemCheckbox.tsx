@@ -38,6 +38,7 @@ export const ItemCheckbox = memo(function ItemCheckbox({
         if (i === thisIndex) {
           next.id = item.id;
           next.data.backgroundColor = item.data.backgroundColor;
+          next.data.progressIcon = item.data.progressIcon;
         }
         return next;
       });
@@ -54,6 +55,7 @@ export const ItemCheckbox = memo(function ItemCheckbox({
               },
             },
             $toggle: ['checked'],
+            inProgress: { $set: false },
           },
         })
       );

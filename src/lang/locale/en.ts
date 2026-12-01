@@ -1,6 +1,18 @@
 // English
 
 const en = {
+  'Show date and time actions in the card menu': 'Show date and time actions in the card menu',
+  'Pin notes in File explorer': 'Pin notes in File explorer',
+  'Pin note to top': 'Pin note to top',
+  'Unpin note': 'Unpin note',
+  'In progress': 'In progress',
+  'Default left-click icon': 'Default left-click icon',
+  'Click to toggle progress. Right-click to choose an icon.': 'Click to toggle progress. Right-click to choose an icon.',
+  'Half-filled circle': 'Half-filled circle',
+  'Green check': 'Green check',
+  'Red X': 'Red X',
+  'Hide the empty progress circle by default': 'Hide the empty progress circle by default',
+  'Show the empty circle on hover or keyboard focus.': 'Show the empty circle on hover or keyboard focus.',
   // main.ts
   'Open as kanban board': 'Open as kanban board',
   'Create new board': 'Create new board',
