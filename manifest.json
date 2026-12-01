@@ -1,11 +1,11 @@
 {
 	"id": "obsidian-custom-kanban",
 	"name": "Custom Kanban",
-	"version": "2.0.55",
+	"version": "2.0.52",
 	"minAppVersion": "1.0.0",
-	"description": "Create markdown-backed Kanban boards in Obsidian.",
-	"author": "mgmeyers",
-	"authorUrl": "https://github.com/mgmeyers/obsidian-kanban",
-	"helpUrl": "https://publish.obsidian.md/kanban/Obsidian+Kanban+Plugin",
+	"description": "A customized fork of Obsidian Kanban with personal defaults, card task progress, and pinned notes.",
+	"author": "younho.lee",
+	"authorUrl": "https://github.com/leeyounho",
+	"helpUrl": "https://github.com/leeyounho/obsidian-kanban/blob/feature/edit-individual-card-dates/README.md",
 	"isDesktopOnly": false
 }

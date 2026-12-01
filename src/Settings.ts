@@ -90,6 +90,7 @@ export interface KanbanSettings {
   'show-board-settings'?: boolean;
   'show-checkboxes'?: boolean;
   'show-card-date-time-menu'?: boolean;
+  'show-linked-task-progress'?: boolean;
   'hide-idle-progress-icon'?: boolean;
   'progress-icon'?: ProgressIcon;
   'show-relative-date'?: boolean;
@@ -143,6 +144,7 @@ export const settingKeyLookup: Set<keyof KanbanSettings> = new Set([
   'show-board-settings',
   'show-checkboxes',
   'show-card-date-time-menu',
+  'show-linked-task-progress',
   'hide-idle-progress-icon',
   'progress-icon',
   'show-relative-date',
@@ -1520,6 +1522,26 @@ export class SettingsManager {
           })
         );
     }
+
+    new Setting(contentEl)
+      .setName(t('Show card and linked note task progress'))
+      .then((setting) => {
+        const key = 'show-linked-task-progress';
+        const inherited = () => (local ? this.plugin.settings[key] : undefined) ?? true;
+        let control: ToggleComponent;
+        setting.addToggle((toggle) => {
+          control = toggle;
+          toggle.setValue(this.settings[key] ?? inherited()).onChange((enabled) => {
+            this.applySettingsUpdate({ [key]: { $set: enabled } });
+          });
+        });
+        setting.addExtraButton((button) => {
+          button.setIcon('lucide-rotate-ccw').setTooltip(t('Reset to default')).onClick(() => {
+            control.setValue(inherited());
+            this.applySettingsUpdate({ $unset: [key] });
+          });
+        });
+      });
 
     new Setting(contentEl)
       .setName(t('Show date and time actions in the card menu'))

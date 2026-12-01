@@ -1,6 +1,8 @@
 // English
 
 const en = {
+  'Show card and linked note task progress': 'Show card and linked note task progress',
+  'Completed tasks in the card and linked note': 'Completed tasks in the card and linked note',
   'Show date and time actions in the card menu': 'Show date and time actions in the card menu',
   'Pin notes in File explorer': 'Pin notes in File explorer',
   'Pin note to top': 'Pin note to top',

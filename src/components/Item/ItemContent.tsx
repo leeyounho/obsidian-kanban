@@ -13,6 +13,7 @@ import {
 import { StateManager } from 'src/StateManager';
 import { useNestedEntityPath } from 'src/dnd/components/Droppable';
 import { Path } from 'src/dnd/types';
+import { t } from 'src/lang/helpers';
 import { getTaskStatusDone, toggleTaskString } from 'src/parsers/helpers/inlineMetadata';
 
 import { MarkdownEditor, allowNewLine } from '../Editor/MarkdownEditor';
@@ -202,6 +203,8 @@ export const ItemContent = memo(function ItemContent({
 }: ItemContentProps) {
   const { stateManager, filePath, boardModifiers } = useContext(KanbanContext);
   const getDateColor = useGetDateColorFn(stateManager);
+  const showLinkedTaskProgress = stateManager.useSetting('show-linked-task-progress') ?? true;
+  const progress = showLinkedTaskProgress ? item.data.metadata.taskProgress : undefined;
   const titleRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -315,17 +318,29 @@ export const ItemContent = memo(function ItemContent({
           onPointerUp={onCheckboxContainerClick}
         />
       )}
-      {showMetadata && (
+      {(showMetadata || progress) && (
         <div className={c('item-metadata')}>
-          <RelativeDate item={item} stateManager={stateManager} />
-          <DateAndTime
-            item={item}
-            stateManager={stateManager}
-            filePath={filePath}
-            getDateColor={getDateColor}
-          />
-          <InlineMetadata item={item} stateManager={stateManager} />
-          <Tags tags={item.data.metadata.tags} searchQuery={searchQuery} />
+          {progress && (
+            <span
+              className={c('linked-task-progress')}
+              title={t('Completed tasks in the card and linked note')}
+            >
+              {progress.completed}/{progress.total}
+            </span>
+          )}
+          {showMetadata && (
+            <>
+              <RelativeDate item={item} stateManager={stateManager} />
+              <DateAndTime
+                item={item}
+                stateManager={stateManager}
+                filePath={filePath}
+                getDateColor={getDateColor}
+              />
+              <InlineMetadata item={item} stateManager={stateManager} />
+              <Tags tags={item.data.metadata.tags} searchQuery={searchQuery} />
+            </>
+          )}
         </div>
       )}
     </div>

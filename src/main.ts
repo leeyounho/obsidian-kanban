@@ -609,10 +609,13 @@ export default class KanbanPlugin extends Plugin {
       })
     );
 
-    const notifyFileChange = debounce(
-      (file: TFile) => {
+    const changedFiles = new Set<TFile>();
+    const refreshFileMetadata = debounce(
+      () => {
+        const files = new Set(changedFiles);
+        changedFiles.clear();
         this.stateManagers.forEach((manager) => {
-          if (manager.file !== file) {
+          if (files.size > 1 || !files.has(manager.file)) {
             manager.onFileMetadataChange();
           }
         });
@@ -620,6 +623,11 @@ export default class KanbanPlugin extends Plugin {
       2000,
       true
     );
+    const notifyFileChange = (file: TFile) => {
+      changedFiles.add(file);
+      refreshFileMetadata();
+    };
+    this.register(() => refreshFileMetadata.cancel());
 
     this.registerEvent(
       app.vault.on('modify', (file) => {

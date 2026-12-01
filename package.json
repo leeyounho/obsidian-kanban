@@ -1,7 +1,8 @@
 {
   "name": "obsidian-custom-kanban",
-  "version": "2.0.55",
-  "description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+  "version": "2.0.52",
+  "description": "A customized fork of Obsidian Kanban with personal defaults, card task progress, and pinned notes.",
+  "author": "younho.lee",
   "main": "main.js",
   "scripts": {
     "typecheck": "tsc --noemit",
@@ -16,7 +17,6 @@
     "release": "git commit -m $npm_package_version && git tag $npm_package_version && git push && git push --tags"
   },
   "keywords": [],
-  "author": "",
   "license": "MIT",
   "devDependencies": {
     "@codemirror/commands": "^6.0.0",

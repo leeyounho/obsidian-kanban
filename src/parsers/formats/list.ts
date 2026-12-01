@@ -1,5 +1,6 @@
 import update from 'immutability-helper';
 import { Content, List, Parent, Root } from 'mdast';
+import { fromMarkdown } from 'mdast-util-from-markdown';
 import { ListItem } from 'mdast-util-from-markdown/lib';
 import { toString } from 'mdast-util-to-string';
 import { stringifyYaml } from 'obsidian';
@@ -21,6 +22,7 @@ import { t } from 'src/lang/helpers';
 import { visit } from 'unist-util-visit';
 
 import { archiveString, completeString, settingsToCodeblock } from '../common';
+import { gfmTaskListItem, gfmTaskListItemFromMarkdown } from '../extensions/taskList';
 import { DateNode, FileNode, TimeNode, ValueNode } from '../extensions/types';
 import {
   ContentBoundary,
@@ -30,7 +32,7 @@ import {
   getStringFromBoundary,
 } from '../helpers/ast';
 import { hydrateItem, preprocessTitle } from '../helpers/hydrateBoard';
-import { extractInlineFields, taskFields } from '../helpers/inlineMetadata';
+import { extractInlineFields, getTaskStatusDone, taskFields } from '../helpers/inlineMetadata';
 import {
   addBlockId,
   dedentNewLines,
@@ -46,6 +48,35 @@ import { parseFragment } from '../parseMarkdown';
 
 interface TaskItem extends ListItem {
   checkChar?: string;
+}
+
+function getCardTaskProgress(stateManager: StateManager, data: ItemData) {
+  const { fileAccessor } = data.metadata;
+  const cache = stateManager.app.metadataCache;
+  const file = fileAccessor && cache.getFirstLinkpathDest(fileAccessor.target, stateManager.file.path);
+  const linkedItems = file && cache.getFileCache(file)?.listItems;
+  const statuses: string[] = [];
+
+  for (const { task } of linkedItems || []) {
+    if (task !== undefined) statuses.push(task);
+  }
+
+  if (/\[[^\]\r\n]\]/.test(data.titleRaw)) {
+    const content = fromMarkdown(data.titleRaw, {
+      extensions: [gfmTaskListItem],
+      mdastExtensions: [gfmTaskListItemFromMarkdown],
+    });
+    visit(content, 'listItem', (node: TaskItem) => {
+      if (node.checkChar !== undefined) statuses.push(node.checkChar);
+    });
+  }
+
+  if (!statuses.length) return undefined;
+  const done = getTaskStatusDone();
+  return {
+    completed: statuses.filter((status) => status === 'x' || status === 'X' || status === done).length,
+    total: statuses.length,
+  };
 }
 
 export function listItemToItemData(stateManager: StateManager, md: string, item: TaskItem) {
@@ -236,6 +267,7 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
   }
 
   itemData.metadata.tags?.sort(defaultSort);
+  itemData.metadata.taskProgress = getCardTaskProgress(stateManager, itemData);
 
   return itemData;
 }
