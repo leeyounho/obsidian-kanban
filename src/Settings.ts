@@ -34,6 +34,7 @@ import {
 import { getParentWindow } from './dnd/util/getWindow';
 import { t } from './lang/helpers';
 import KanbanPlugin from './main';
+import type { NoteTerminalCommand } from './noteTerminalConfig';
 import { frontmatterKey } from './parsers/common';
 import {
   createSearchSelect,
@@ -51,6 +52,7 @@ import {
 } from './settingHelpers';
 import { cleanUpDateSettings, renderDateSettings } from './settings/DateColorSettings';
 import { cleanupMetadataSettings, renderMetadataSettings } from './settings/MetadataSettings';
+import { renderNoteTerminalSettings } from './settings/NoteTerminalSettings';
 import { cleanUpTagSettings, renderTagSettings } from './settings/TagColorSettings';
 import { cleanUpTagSortSettings, renderTagSortSettings } from './settings/TagSortSettings';
 
@@ -105,6 +107,10 @@ export interface KanbanSettings {
   'time-trigger'?: string;
   'flash-taskbar'?: boolean;
   'pin-explorer-notes'?: boolean;
+  'note-terminal-shell'?: 'powershell' | 'cmd';
+  'note-terminal-executable'?: string;
+  'note-terminal-arguments'?: string;
+  'note-terminal-commands'?: NoteTerminalCommand[];
 }
 
 export interface KanbanViewSettings {
@@ -1511,19 +1517,17 @@ export class SettingsManager {
         });
     });
 
-    contentEl.createEl('h4', { text: 'Custom settings' });
+    contentEl.createEl('h4', { text: t('Custom settings') });
 
-    if (!local) {
-      new Setting(contentEl)
-        .setName(t('Pin notes in File explorer'))
-        .addToggle((toggle) =>
-          toggle.setValue(this.settings['pin-explorer-notes'] ?? true).onChange((enabled) => {
-            this.applySettingsUpdate({ 'pin-explorer-notes': { $set: enabled } });
-          })
-        );
-    }
+    const addCustomSettingsGroup = (title: string) => {
+      const group = contentEl.createEl('section');
+      group.createEl('h5', { text: title });
+      return group;
+    };
+    const windowsGlobal = !local && Platform.isDesktopApp && Platform.isWin;
+    const cardProgress = addCustomSettingsGroup(t('Card progress'));
 
-    new Setting(contentEl)
+    new Setting(cardProgress)
       .setName(t('Show card and linked note task progress'))
       .then((setting) => {
         const key = 'show-linked-task-progress';
@@ -1543,27 +1547,7 @@ export class SettingsManager {
         });
       });
 
-    new Setting(contentEl)
-      .setName(t('Show date and time actions in the card menu'))
-      .then((setting) => {
-        const key = 'show-card-date-time-menu';
-        const inherited = () => local && !!this.plugin.settings[key];
-        let control: ToggleComponent;
-        setting.addToggle((toggle) => {
-          control = toggle;
-          toggle.setValue(this.settings[key] ?? inherited()).onChange((enabled) => {
-            this.applySettingsUpdate({ [key]: { $set: enabled } });
-          });
-        });
-        setting.addExtraButton((button) => {
-          button.setIcon('lucide-rotate-ccw').setTooltip(t('Reset to default')).onClick(() => {
-            control.setValue(inherited());
-            this.applySettingsUpdate({ $unset: [key] });
-          });
-        });
-      });
-
-    new Setting(contentEl)
+    new Setting(cardProgress)
       .setName(t('Hide the empty progress circle by default'))
       .setDesc(t('Show the empty circle on hover or keyboard focus.'))
       .then((setting) => {
@@ -1584,7 +1568,7 @@ export class SettingsManager {
         });
       });
 
-    new Setting(contentEl)
+    new Setting(cardProgress)
       .setName(t('Default left-click icon'))
       .then((setting) => {
         const key = 'progress-icon';
@@ -1609,8 +1593,29 @@ export class SettingsManager {
         });
       });
 
-    if (!local && Platform.isDesktopApp && Platform.isWin) {
-      new Setting(contentEl)
+    const cardScheduling = addCustomSettingsGroup(t('Card scheduling'));
+    new Setting(cardScheduling)
+      .setName(t('Show date and time actions in the card menu'))
+      .then((setting) => {
+        const key = 'show-card-date-time-menu';
+        const inherited = () => local && !!this.plugin.settings[key];
+        let control: ToggleComponent;
+        setting.addToggle((toggle) => {
+          control = toggle;
+          toggle.setValue(this.settings[key] ?? inherited()).onChange((enabled) => {
+            this.applySettingsUpdate({ [key]: { $set: enabled } });
+          });
+        });
+        setting.addExtraButton((button) => {
+          button.setIcon('lucide-rotate-ccw').setTooltip(t('Reset to default')).onClick(() => {
+            control.setValue(inherited());
+            this.applySettingsUpdate({ $unset: [key] });
+          });
+        });
+      });
+
+    if (windowsGlobal) {
+      new Setting(cardScheduling)
         .setName(t('Flash taskbar for card alarms'))
         .setDesc(t('Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.'))
         .addToggle((toggle) =>
@@ -1618,6 +1623,21 @@ export class SettingsManager {
             this.applySettingsUpdate({ 'flash-taskbar': { $set: enabled } });
           })
         );
+    }
+
+    if (!local) {
+      const fileExplorer = addCustomSettingsGroup(t('File explorer'));
+      new Setting(fileExplorer)
+        .setName(t('Pin notes in File explorer'))
+        .addToggle((toggle) =>
+          toggle.setValue(this.settings['pin-explorer-notes'] ?? true).onChange((enabled) => {
+            this.applySettingsUpdate({ 'pin-explorer-notes': { $set: enabled } });
+          })
+        );
+    }
+
+    if (windowsGlobal) {
+      renderNoteTerminalSettings(addCustomSettingsGroup(t('Note terminal')), this);
     }
   }
 

@@ -2,6 +2,11 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  'Custom settings': '사용자 지정 설정',
+  'Card progress': '카드 진행 상태',
+  'Card scheduling': '카드 일정',
+  'File explorer': '파일 탐색기',
+  'Note terminal': '노트 터미널',
   'Show card and linked note task progress': '카드와 연결된 노트의 작업 진행률 표시',
   'Completed tasks in the card and linked note': '카드와 연결된 노트에서 완료한 작업',
   'Show date and time actions in the card menu': '카드 메뉴에 날짜·시간 작업 표시',
@@ -240,6 +245,38 @@ const lang: Partial<Lang> = {
   'Insert list after': '목록을 오른쪽에 생성',
   'Sort by card text': '내용으로 정렬',
   'Sort by date': '날짜순으로 정렬',
+
+  'Shell for note commands': '노트 명령에 사용할 셸',
+  'Terminal launch': '터미널 실행 방식',
+  'Choose a shell and optionally select a terminal executable. A shell executable overrides the dropdown.':
+    '셸을 선택하고 필요하면 터미널 실행 파일을 지정합니다. 셸 실행 파일을 직접 지정하면 해당 셸이 실행됩니다.',
+  PowerShell: 'PowerShell',
+  'Command Prompt (CMD)': '명령 프롬프트(CMD)',
+  'Run Claude Code in note folder': '노트 폴더에서 Claude Code 실행',
+  'Run Codex in note folder': '노트 폴더에서 Codex 실행',
+  'Choose PowerShell to run note commands from a network folder.':
+    '네트워크 폴더에서 노트 명령을 실행하려면 PowerShell을 선택하세요.',
+  'Could not open a terminal in the note folder.': '노트 폴더에서 터미널을 열 수 없습니다.',
+  'Run command in note folder': '노트 폴더에서 명령 실행',
+  'Choose a note folder command': '노트 폴더에서 실행할 명령을 선택하세요',
+  'Note folder commands': '노트 폴더 명령',
+  'Add commands as you would type them in the selected shell.':
+    '선택한 셸에 입력하는 형식으로 명령을 추가합니다.',
+  'Add command': '명령 추가',
+  'Remove command': '명령 삭제',
+  'Display name': '표시 이름',
+  'Shell command': '셸 명령',
+  'Terminal executable': '터미널 실행 파일',
+  'System default terminal': '시스템 기본 터미널',
+  'Browse for executable': '실행 파일 찾아보기',
+  'Could not read the selected path. Enter the executable path directly.':
+    '선택한 경로를 읽을 수 없습니다. 실행 파일 경로를 직접 입력하세요.',
+  'Terminal arguments': '터미널 실행 인수',
+  'Use {command} for the shell command line and {cwd} for the note folder.':
+    '셸 실행에는 {command}를, 노트 폴더 경로에는 {cwd}를 사용합니다.',
+  'Enter an absolute executable path or an .exe name on PATH.':
+    '실행 파일의 전체 경로나 PATH에 등록된 .exe 이름을 입력하세요.',
+  'Terminal arguments must include {command}.': '터미널 실행 인수에 {command}를 포함하세요.',
 
   // components/helpers/renderMarkdown.ts
   'Unable to find': '찾을 수 없습니다.',

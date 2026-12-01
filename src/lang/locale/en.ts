@@ -1,6 +1,11 @@
 // English
 
 const en = {
+  'Custom settings': 'Custom settings',
+  'Card progress': 'Card progress',
+  'Card scheduling': 'Card scheduling',
+  'File explorer': 'File explorer',
+  'Note terminal': 'Note terminal',
   'Show card and linked note task progress': 'Show card and linked note task progress',
   'Completed tasks in the card and linked note': 'Completed tasks in the card and linked note',
   'Show date and time actions in the card menu': 'Show date and time actions in the card menu',
@@ -296,6 +301,38 @@ const en = {
   'Sort by date': 'Sort by date',
   'Sort by tags': 'Sort by tags',
   'Sort by': 'Sort by',
+
+  'Shell for note commands': 'Shell for note commands',
+  'Terminal launch': 'Terminal launch',
+  'Choose a shell and optionally select a terminal executable. A shell executable overrides the dropdown.':
+    'Choose a shell and optionally select a terminal executable. A shell executable overrides the dropdown.',
+  PowerShell: 'PowerShell',
+  'Command Prompt (CMD)': 'Command Prompt (CMD)',
+  'Run Claude Code in note folder': 'Run Claude Code in note folder',
+  'Run Codex in note folder': 'Run Codex in note folder',
+  'Choose PowerShell to run note commands from a network folder.':
+    'Choose PowerShell to run note commands from a network folder.',
+  'Could not open a terminal in the note folder.': 'Could not open a terminal in the note folder.',
+  'Run command in note folder': 'Run command in note folder',
+  'Choose a note folder command': 'Choose a note folder command',
+  'Note folder commands': 'Note folder commands',
+  'Add commands as you would type them in the selected shell.':
+    'Add commands as you would type them in the selected shell.',
+  'Add command': 'Add command',
+  'Remove command': 'Remove command',
+  'Display name': 'Display name',
+  'Shell command': 'Shell command',
+  'Terminal executable': 'Terminal executable',
+  'System default terminal': 'System default terminal',
+  'Browse for executable': 'Browse for executable',
+  'Could not read the selected path. Enter the executable path directly.':
+    'Could not read the selected path. Enter the executable path directly.',
+  'Terminal arguments': 'Terminal arguments',
+  'Use {command} for the shell command line and {cwd} for the note folder.':
+    'Use {command} for the shell command line and {cwd} for the note folder.',
+  'Enter an absolute executable path or an .exe name on PATH.':
+    'Enter an absolute executable path or an .exe name on PATH.',
+  'Terminal arguments must include {command}.': 'Terminal arguments must include {command}.',
 
   // components/helpers/renderMarkdown.ts
   'Unable to find': 'Unable to find',
