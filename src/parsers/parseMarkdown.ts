@@ -65,6 +65,8 @@ function extractSettingsFooter(md: string) {
 function getExtensions(stateManager: StateManager) {
   return [
     gfmTaskListItem,
+    genericWrappedExtension('cardColor', '%%kanban-color:', '%%'),
+    genericWrappedExtension('cardProgress', '%%kanban-in-', '%%'),
     genericWrappedExtension('date', `${stateManager.getSetting('date-trigger')}{`, '}'),
     genericWrappedExtension('dateLink', `${stateManager.getSetting('date-trigger')}[[`, ']]'),
     genericWrappedExtension('time', `${stateManager.getSetting('time-trigger')}{`, '}'),
@@ -78,6 +80,8 @@ function getExtensions(stateManager: StateManager) {
 function getMdastExtensions(stateManager: StateManager) {
   return [
     gfmTaskListItemFromMarkdown,
+    genericWrappedFromMarkdown('cardColor'),
+    genericWrappedFromMarkdown('cardProgress'),
     genericWrappedFromMarkdown('date', (text, node) => {
       if (!text) return;
       node.date = text;

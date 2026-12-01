@@ -83,11 +83,25 @@ export function constructDatePicker(
   );
 }
 
+export interface InlinePickerTarget {
+  token: string;
+  occurrence: number;
+}
+
+function replaceInlineToken(title: string, target: InlinePickerTarget, replacement: string) {
+  const pattern = new RegExp(`(^|\\s)${escapeRegExpStr(target.token)}`, 'g');
+  let occurrence = 0;
+  return title.replace(pattern, (match, space) =>
+    occurrence++ === target.occurrence ? space + replacement : match
+  );
+}
+
 interface ConstructMenuDatePickerOnChangeParams {
   stateManager: StateManager;
   boardModifiers: BoardModifiers;
   item: Item;
   hasDate: boolean;
+  target?: InlinePickerTarget;
   path: Path;
 }
 
@@ -96,6 +110,7 @@ export function constructMenuDatePickerOnChange({
   boardModifiers,
   item,
   hasDate,
+  target,
   path,
 }: ConstructMenuDatePickerOnChangeParams) {
   const dateFormat = stateManager.getSetting('date-format');
@@ -115,7 +130,9 @@ export function constructMenuDatePickerOnChange({
 
     let titleRaw = item.data.titleRaw;
 
-    if (hasDate) {
+    if (target) {
+      titleRaw = replaceInlineToken(titleRaw, target, `${dateTrigger}${wrappedDate}`);
+    } else if (hasDate) {
       titleRaw = item.data.titleRaw.replace(dateRegEx, `$1${dateTrigger}${wrappedDate}`);
     } else {
       titleRaw = `${item.data.titleRaw} ${dateTrigger}${wrappedDate}`;
@@ -125,15 +142,16 @@ export function constructMenuDatePickerOnChange({
   };
 }
 
+const timeStepMinutes = 5;
+
 export function buildTimeArray(stateManager: StateManager) {
   const format = stateManager.getSetting('time-format');
   const time: string[] = [];
 
-  for (let i = 0; i < 24; i++) {
-    time.push(moment({ hour: i }).format(format));
-    time.push(moment({ hour: i, minute: 15 }).format(format));
-    time.push(moment({ hour: i, minute: 30 }).format(format));
-    time.push(moment({ hour: i, minute: 45 }).format(format));
+  for (let hour = 0; hour < 24; hour++) {
+    for (let minute = 0; minute < 60; minute += timeStepMinutes) {
+      time.push(moment({ hour, minute }).format(format));
+    }
   }
 
   return time;
@@ -204,7 +222,7 @@ export function constructTimePicker(
             setIcon(span, 'lucide-check');
           });
 
-          if (index % 4 === 0) {
+          if ((index * timeStepMinutes) % 60 === 0) {
             item.addClass('is-hour');
           }
 
@@ -247,6 +265,7 @@ interface ConstructMenuTimePickerOnChangeParams {
   boardModifiers: BoardModifiers;
   item: Item;
   hasTime: boolean;
+  target?: InlinePickerTarget;
   path: Path;
 }
 
@@ -255,6 +274,7 @@ export function constructMenuTimePickerOnChange({
   boardModifiers,
   item,
   hasTime,
+  target,
   path,
 }: ConstructMenuTimePickerOnChangeParams) {
   const timeTrigger = stateManager.getSetting('time-trigger');
@@ -263,7 +283,9 @@ export function constructMenuTimePickerOnChange({
   return (time: string) => {
     let titleRaw = item.data.titleRaw;
 
-    if (hasTime) {
+    if (target) {
+      titleRaw = replaceInlineToken(titleRaw, target, `${timeTrigger}{${time}}`);
+    } else if (hasTime) {
       titleRaw = item.data.titleRaw.replace(timeRegEx, `$1${timeTrigger}{${time}}`);
     } else {
       titleRaw = `${item.data.titleRaw} ${timeTrigger}{${time}}`;

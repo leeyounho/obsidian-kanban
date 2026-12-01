@@ -155,7 +155,7 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
         update(board, {
           data: {
             archive: {
-              $set: board.data.archive.slice(maxArchiveLength * -1),
+              $set: maxArchiveLength === 0 ? [] : board.data.archive.slice(-maxArchiveLength),
             },
           },
         })

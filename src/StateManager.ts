@@ -9,7 +9,17 @@ import { Board, BoardTemplate, Item } from './components/types';
 import { ListFormat } from './parsers/List';
 import { BaseFormat, frontmatterKey, shouldRefreshBoard } from './parsers/common';
 import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
-import { defaultDateTrigger, defaultMetadataPosition, defaultTimeTrigger } from './settingHelpers';
+import {
+  defaultArchiveLimit,
+  defaultDateColors,
+  defaultDateTrigger,
+  defaultHideCardCount,
+  defaultLaneWidth,
+  defaultMetadataPosition,
+  defaultNewCardInsertionMethod,
+  defaultProgressIcon,
+  defaultTimeTrigger,
+} from './settingHelpers';
 
 export class StateManager {
   onEmpty: () => void;
@@ -241,22 +251,29 @@ export class StateManager {
       'time-format': timeFormat,
       'time-trigger': this.getSettingRaw('time-trigger', suppliedSettings) || defaultTimeTrigger,
       'link-date-to-daily-note': this.getSettingRaw('link-date-to-daily-note', suppliedSettings),
-      'move-dates': this.getSettingRaw('move-dates', suppliedSettings),
+      'lane-width': this.getSettingRaw('lane-width', suppliedSettings) ?? defaultLaneWidth,
+      'hide-card-count': this.getSettingRaw('hide-card-count', suppliedSettings) ?? defaultHideCardCount,
+      'new-card-insertion-method':
+        this.getSettingRaw('new-card-insertion-method', suppliedSettings) ?? defaultNewCardInsertionMethod,
+      'progress-icon': this.getSettingRaw('progress-icon', suppliedSettings) ?? defaultProgressIcon,
+      'max-archive-size': this.getSettingRaw('max-archive-size', suppliedSettings) ?? defaultArchiveLimit,
+      'move-dates': this.getSettingRaw('move-dates', suppliedSettings) ?? false,
       'move-tags': this.getSettingRaw('move-tags', suppliedSettings),
-      'move-task-metadata': this.getSettingRaw('move-task-metadata', suppliedSettings),
+      'move-task-metadata': this.getSettingRaw('move-task-metadata', suppliedSettings) ?? false,
       'metadata-keys': metadataKeys,
+      'archive-with-date': this.getSettingRaw('archive-with-date', suppliedSettings) ?? true,
       'archive-date-separator': this.getSettingRaw('archive-date-separator') || '',
       'archive-date-format': archiveDateFormat,
       'show-add-list': this.getSettingRaw('show-add-list', suppliedSettings) ?? true,
       'show-archive-all': this.getSettingRaw('show-archive-all', suppliedSettings) ?? true,
       'show-view-as-markdown':
-        this.getSettingRaw('show-view-as-markdown', suppliedSettings) ?? true,
+        this.getSettingRaw('show-view-as-markdown', suppliedSettings) ?? false,
       'show-board-settings': this.getSettingRaw('show-board-settings', suppliedSettings) ?? true,
-      'show-search': this.getSettingRaw('show-search', suppliedSettings) ?? true,
-      'show-set-view': this.getSettingRaw('show-set-view', suppliedSettings) ?? true,
+      'show-search': this.getSettingRaw('show-search', suppliedSettings) ?? false,
+      'show-set-view': this.getSettingRaw('show-set-view', suppliedSettings) ?? false,
       'tag-colors': this.getSettingRaw('tag-colors', suppliedSettings) ?? [],
       'tag-sort': this.getSettingRaw('tag-sort', suppliedSettings) ?? [],
-      'date-colors': this.getSettingRaw('date-colors', suppliedSettings) ?? [],
+      'date-colors': this.getSettingRaw('date-colors', suppliedSettings) ?? defaultDateColors,
       'tag-action': this.getSettingRaw('tag-action', suppliedSettings) ?? 'obsidian',
     };
   }

@@ -6,6 +6,7 @@ import { Path } from 'src/dnd/types';
 import { moveEntity } from 'src/dnd/util/data';
 import { t } from 'src/lang/helpers';
 
+import { addCardColorMenu } from './CardColorMenu';
 import { BoardModifiers } from '../../helpers/boardModifiers';
 import { applyTemplate, escapeRegExpStr, generateInstanceId } from '../helpers';
 import { EditState, Item } from '../types';
@@ -50,6 +51,7 @@ export function useItemMenu({
           .onClick(() => setEditState(coordinates));
       });
 
+      addCardColorMenu(menu, stateManager, item, boardModifiers, coordinates);
       menu
         .addItem((i) => {
           i.setIcon('lucide-file-plus-2')
@@ -184,9 +186,11 @@ export function useItemMenu({
           i.setIcon('lucide-trash-2')
             .setTitle(t('Delete card'))
             .onClick(() => boardModifiers.deleteEntity(path));
-        })
-        .addSeparator()
-        .addItem((i) => {
+        });
+
+      if (stateManager.getSetting('show-card-date-time-menu')) {
+        menu.addSeparator();
+        menu.addItem((i) => {
           i.setIcon('lucide-calendar-check')
             .setTitle(hasDate ? t('Edit date') : t('Add date'))
             .onClick(() => {
@@ -206,60 +210,61 @@ export function useItemMenu({
             });
         });
 
-      if (hasDate) {
-        menu.addItem((i) => {
-          i.setIcon('lucide-x')
-            .setTitle(t('Remove date'))
-            .onClick(() => {
-              const shouldLinkDates = stateManager.getSetting('link-date-to-daily-note');
-              const dateTrigger = stateManager.getSetting('date-trigger');
-              const contentMatch = shouldLinkDates
-                ? '(?:\\[[^\\]]+\\]\\([^\\)]+\\)|\\[\\[[^\\]]+\\]\\])'
-                : '{[^}]+}';
-              const dateRegEx = new RegExp(
-                `(^|\\s)${escapeRegExpStr(dateTrigger as string)}${contentMatch}`
-              );
-
-              const titleRaw = item.data.titleRaw.replace(dateRegEx, '').trim();
-
-              boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
-            });
-        });
-
-        menu.addItem((i) => {
-          i.setIcon('lucide-clock')
-            .setTitle(hasTime ? t('Edit time') : t('Add time'))
-            .onClick(() => {
-              constructTimePicker(
-                e.view,
-                stateManager,
-                coordinates,
-                constructMenuTimePickerOnChange({
-                  stateManager,
-                  boardModifiers,
-                  item,
-                  hasTime,
-                  path,
-                }),
-                item.data.metadata.time
-              );
-            });
-        });
-
-        if (hasTime) {
+        if (hasDate) {
           menu.addItem((i) => {
             i.setIcon('lucide-x')
-              .setTitle(t('Remove time'))
+              .setTitle(t('Remove date'))
               .onClick(() => {
-                const timeTrigger = stateManager.getSetting('time-trigger');
-                const timeRegEx = new RegExp(
-                  `(^|\\s)${escapeRegExpStr(timeTrigger as string)}{([^}]+)}`
+                const shouldLinkDates = stateManager.getSetting('link-date-to-daily-note');
+                const dateTrigger = stateManager.getSetting('date-trigger');
+                const contentMatch = shouldLinkDates
+                  ? '(?:\\[[^\\]]+\\]\\([^\\)]+\\)|\\[\\[[^\\]]+\\]\\])'
+                  : '{[^}]+}';
+                const dateRegEx = new RegExp(
+                  `(^|\\s)${escapeRegExpStr(dateTrigger as string)}${contentMatch}`
                 );
 
-                const titleRaw = item.data.titleRaw.replace(timeRegEx, '').trim();
+                const titleRaw = item.data.titleRaw.replace(dateRegEx, '').trim();
+
                 boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
               });
           });
+
+          menu.addItem((i) => {
+            i.setIcon('lucide-clock')
+              .setTitle(hasTime ? t('Edit time') : t('Add time'))
+              .onClick(() => {
+                constructTimePicker(
+                  e.view,
+                  stateManager,
+                  coordinates,
+                  constructMenuTimePickerOnChange({
+                    stateManager,
+                    boardModifiers,
+                    item,
+                    hasTime,
+                    path,
+                  }),
+                  item.data.metadata.time
+                );
+              });
+          });
+
+          if (hasTime) {
+            menu.addItem((i) => {
+              i.setIcon('lucide-x')
+                .setTitle(t('Remove time'))
+                .onClick(() => {
+                  const timeTrigger = stateManager.getSetting('time-trigger');
+                  const timeRegEx = new RegExp(
+                    `(^|\\s)${escapeRegExpStr(timeTrigger as string)}{([^}]+)}`
+                  );
+
+                  const titleRaw = item.data.titleRaw.replace(timeRegEx, '').trim();
+                  boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+                });
+            });
+          }
         }
       }
 

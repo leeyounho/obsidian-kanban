@@ -1,6 +1,7 @@
 import { around } from 'monkey-around';
 import {
   MarkdownView,
+  Notice,
   Platform,
   Plugin,
   TFile,
@@ -17,9 +18,12 @@ import { KanbanSettings, KanbanSettingsTab } from './Settings';
 import { StateManager } from './StateManager';
 import { DateSuggest, TimeSuggest } from './components/Editor/suggest';
 import { getParentWindow } from './dnd/util/getWindow';
+import { registerExplorerPins } from './explorerPins';
 import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
 import { basicFrontmatter, frontmatterKey } from './parsers/common';
+import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
+import { defaultFlashTaskbar } from './settingHelpers';
 
 interface WindowRegistry {
   viewMap: Map<string, KanbanView>;
@@ -58,13 +62,85 @@ export default class KanbanPlugin extends Plugin {
   _loaded: boolean = false;
 
   isShiftPressed: boolean = false;
+  pinnedNotes = new Set<string>();
+  private pendingSave: Promise<void> = Promise.resolve();
 
   async loadSettings() {
-    this.settings = Object.assign({}, await this.loadData());
+    const { pinnedNotes, ...settings } = (await this.loadData()) ?? {};
+    this.settings = settings;
+    if (Array.isArray(pinnedNotes)) {
+      this.pinnedNotes = new Set(pinnedNotes.filter((path) => typeof path === 'string'));
+    }
   }
 
   async saveSettings() {
-    await this.saveData(this.settings);
+    const save = this.pendingSave.then(() =>
+      this.saveData({ ...this.settings, pinnedNotes: Array.from(this.pinnedNotes) })
+    );
+    this.pendingSave = save.catch((error) => console.error('Kanban settings save failed', error));
+    return save;
+  }
+
+  private stopCardAlarm?: () => void;
+
+  private updateCardAlarm() {
+    this.stopCardAlarm?.();
+    this.stopCardAlarm = undefined;
+    const flashTaskbar = this.settings['flash-taskbar'] ?? defaultFlashTaskbar;
+    if (!Platform.isDesktopApp || !Platform.isWin || !flashTaskbar) return;
+
+    let frame: {
+      flashFrame(enabled: boolean): void;
+      isDestroyed(): boolean;
+      isFocused(): boolean;
+    };
+    try {
+      const remote = window.require('electron').remote ?? window.require('@electron/remote');
+      frame = remote.getCurrentWindow();
+      if (!frame?.flashFrame) throw new Error('flashFrame unavailable');
+    } catch (error) {
+      console.warn('Kanban taskbar alarm', error);
+      frame = undefined;
+      new Notice(t('Taskbar flashing is unavailable in this version of Obsidian.'));
+    }
+    let flashing = false;
+    const stopFlashing = () => {
+      if (flashing && !frame.isDestroyed()) frame.flashFrame(false);
+      flashing = false;
+    };
+    let lastCheck = Date.now();
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const since = lastCheck;
+      lastCheck = now;
+      const dueCards: string[] = [];
+      for (const manager of this.stateManagers.values()) {
+        for (const lane of manager.state?.children ?? []) {
+          for (const { data } of lane.children) {
+            const { date, time } = data.metadata;
+            const scheduled = time?.valueOf();
+            const complete = data.checked && data.checkChar === getTaskStatusDone();
+            if (!complete && date && scheduled > since && scheduled <= now) {
+              const title = data.titleSearchRaw.trim() || data.titleRaw;
+              dueCards.push(`${manager.file.basename} › ${lane.data.title} · ${time.format(manager.getSetting('time-format'))}\n${title}`);
+            }
+          }
+        }
+      }
+      if (dueCards.length === 0) return;
+
+      new Notice([t('Scheduled card alarm'), ...dueCards].join('\n\n'), 0);
+      if (frame && !frame.isDestroyed() && !frame.isFocused()) {
+        frame.flashFrame(true);
+        flashing = true;
+      }
+    }, 1000 * 5);
+    window.addEventListener('focus', stopFlashing);
+    this.stopCardAlarm = () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', stopFlashing);
+      stopFlashing();
+    };
   }
 
   unload(): void {
@@ -78,6 +154,7 @@ export default class KanbanPlugin extends Plugin {
   }
 
   onunload() {
+    this.stopCardAlarm?.();
     this.MarkdownEditor = null;
     this.windowRegistry.forEach((reg, win) => {
       reg.viewStateReceivers.forEach((fn) => fn([]));
@@ -97,6 +174,8 @@ export default class KanbanPlugin extends Plugin {
 
   async onload() {
     await this.loadSettings();
+    const refreshExplorerPins = registerExplorerPins(this);
+    this.updateCardAlarm();
 
     this.MarkdownEditor = getEditorClass(this.app);
 
@@ -117,7 +196,11 @@ export default class KanbanPlugin extends Plugin {
 
     this.settingsTab = new KanbanSettingsTab(this, {
       onSettingsChange: async (newSettings) => {
+        const alarmChanged = this.settings['flash-taskbar'] !== newSettings['flash-taskbar'];
+        const pinsChanged = this.settings['pin-explorer-notes'] !== newSettings['pin-explorer-notes'];
         this.settings = newSettings;
+        if (pinsChanged) refreshExplorerPins();
+        if (alarmChanged) this.updateCardAlarm();
         await this.saveSettings();
 
         // Force a complete re-render when settings change
@@ -526,10 +609,13 @@ export default class KanbanPlugin extends Plugin {
       })
     );
 
-    const notifyFileChange = debounce(
-      (file: TFile) => {
+    const changedFiles = new Set<TFile>();
+    const refreshFileMetadata = debounce(
+      () => {
+        const files = new Set(changedFiles);
+        changedFiles.clear();
         this.stateManagers.forEach((manager) => {
-          if (manager.file !== file) {
+          if (files.size > 1 || !files.has(manager.file)) {
             manager.onFileMetadataChange();
           }
         });
@@ -537,6 +623,11 @@ export default class KanbanPlugin extends Plugin {
       2000,
       true
     );
+    const notifyFileChange = (file: TFile) => {
+      changedFiles.add(file);
+      refreshFileMetadata();
+    };
+    this.register(() => refreshFileMetadata.cancel());
 
     this.registerEvent(
       app.vault.on('modify', (file) => {

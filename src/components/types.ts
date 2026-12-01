@@ -72,12 +72,18 @@ export interface ItemMetadata {
   tags?: string[];
   fileAccessor?: FileAccessor;
   file?: TFile | null;
+  taskProgress?: { completed: number; total: number };
   fileMetadata?: FileMetadata;
   fileMetadataOrder?: string[];
   inlineMetadata?: InlineField[];
 }
 
+export type ProgressIcon = 'circle' | 'check' | 'cross';
+
 export interface ItemData {
+  inProgress?: boolean;
+  progressIcon?: ProgressIcon;
+  backgroundColor?: string;
   blockId?: string;
   checked: boolean;
   checkChar: string;

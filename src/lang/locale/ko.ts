@@ -2,6 +2,20 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  'Show card and linked note task progress': '카드와 연결된 노트의 작업 진행률 표시',
+  'Completed tasks in the card and linked note': '카드와 연결된 노트에서 완료한 작업',
+  'Show date and time actions in the card menu': '카드 메뉴에 날짜·시간 작업 표시',
+  'Pin notes in File explorer': '파일 탐색기에서 노트 고정',
+  'Pin note to top': '노트를 맨 위에 고정',
+  'Unpin note': '노트 고정 해제',
+  'In progress': '진행 중',
+  'Default left-click icon': '좌클릭 기본 아이콘',
+  'Click to toggle progress. Right-click to choose an icon.': '좌클릭으로 진행 중 표시를 켜거나 끄고, 우클릭으로 아이콘을 선택합니다.',
+  'Half-filled circle': '반쪽 채운 원',
+  'Green check': '초록색 체크',
+  'Red X': '빨간색 X',
+  'Hide the empty progress circle by default': '평소에 빈 원 숨기기',
+  'Show the empty circle on hover or keyboard focus.': '카드에 마우스를 올리거나 키보드로 버튼에 포커스하면 빈 원이 보입니다.',
   // main.ts
   'Open as kanban board': '칸반 보드로 열기',
   'Create new board': '새 보드 만들기',
@@ -71,7 +85,22 @@ const lang: Partial<Lang> = {
   'When toggled, a checkbox will be displayed with each card':
     '활성화하면 각 카드에 체크박스가 표시됩니다.',
   'Reset to default': '기본값으로 초기화',
+  'Card background color': '카드 배경색',
+  'Red': '빨강',
+  'Orange': '주황',
+  'Yellow': '노랑',
+  'Green': '초록',
+  'Blue': '파랑',
+  'Purple': '보라',
+  'Pink': '분홍',
+  'Others...': '기타…',
   'Date & Time': '날짜 및 시간',
+  'Flash taskbar for card alarms': '카드 알람 시 작업 표시줄 깜빡임',
+  'Scheduled card alarm': '카드 예정 시각이 되었습니다',
+  'Taskbar flashing is unavailable in this version of Obsidian.':
+    '이 버전의 Obsidian에서는 작업 표시줄 깜빡임을 사용할 수 없습니다.',
+  'Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.':
+    '열린 보드의 미완료 카드에 지정한 날짜와 시간이 되면 작업 표시줄의 Obsidian 아이콘이 깜빡입니다.',
   'Date trigger': '날짜 선택기 트리거',
   'When this is typed, it will trigger the date selector':
     '이 텍스트를 입력하면 날짜 선택기가 표시됩니다.',

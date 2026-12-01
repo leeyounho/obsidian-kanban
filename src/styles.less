@@ -1,6 +1,17 @@
 @import 'choices.js/public/assets/styles/choices.css';
 @import './components/Editor/flatpickr/flatpickr.min.css';
 
+.kanban-plugin__pinned-explorer .nav-file-title::after {
+  flex: 0 0 12px;
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  margin-inline-start: 4px;
+  background-color: var(--text-muted);
+  pointer-events: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6v5l3 4v2H6v-2l3-4zM12 14v7' transform='rotate(35 12 12)'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 .workspace-leaf-content[data-type='kanban'] {
   .view-content {
     padding: 0;
@@ -12,7 +23,7 @@
 }
 
 .kanban-plugin {
-  --lane-width: 272px;
+  --lane-width: 400px;
 }
 
 .kanban-plugin {
@@ -701,12 +712,80 @@ button.kanban-plugin__new-item-button {
   }
 }
 
+.kanban-plugin__color-swatch {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.5em;
+  vertical-align: -0.1em;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 3px;
+}
+
 .kanban-plugin__item-content-wrapper {
-  background: var(--background-primary);
+  background: var(--kanban-card-background, var(--background-primary));
+
+  &[data-custom-background] {
+    color: var(--kanban-card-foreground);
+    --text-normal: var(--kanban-card-foreground);
+    --text-muted: var(--kanban-card-foreground);
+    --text-faint: var(--kanban-card-foreground);
+    --icon-color: var(--kanban-card-foreground);
+    --link-color: var(--kanban-card-foreground);
+    --link-color-hover: var(--kanban-card-foreground);
+    --link-external-color: var(--kanban-card-foreground);
+    --link-external-color-hover: var(--kanban-card-foreground);
+    --link-unresolved-color: var(--kanban-card-foreground);
+    --link-unresolved-opacity: 1;
+    --link-decoration: underline;
+    --link-external-decoration: underline;
+    --tag-color: var(--kanban-card-foreground);
+    --tag-background: transparent;
+    --date-color: var(--kanban-card-foreground);
+    --date-background-color: transparent;
+
+    .kanban-plugin__item-task-inline-metadata-item,
+    .kanban-plugin__item-task-metadata-item,
+    .markdown-source-view.mod-cm6 {
+      background-color: var(--kanban-card-background);
+    }
+  }
+}
+
+.kanban-plugin__progress-icon {
+  &[data-shape='circle'] {
+    color: var(--interactive-accent);
+  }
+  &[data-shape='check'] {
+    color: var(--color-green, #288747);
+  }
+  &[data-shape='cross'] {
+    color: var(--color-red, #cf4040);
+  }
 }
 
 .kanban-plugin__item-title-wrapper {
-  background: var(--background-primary);
+  .kanban-plugin__progress-toggle {
+    flex: 0 0 24px;
+    height: 24px;
+    padding: 0;
+    color: var(--text-muted);
+    &[data-hide-idle][aria-pressed='false']:not(:focus-visible) {
+      opacity: 0;
+      pointer-events: none;
+      @media (any-hover: hover) {
+        .kanban-plugin__item:hover & {
+          opacity: 1;
+          pointer-events: auto;
+        }
+      }
+    }
+    svg {
+      width: 12px;
+      height: 12px;
+    }
+  }
+  background: var(--kanban-card-background, var(--background-primary));
   display: flex;
   padding-block: 6px;
   padding-inline: 8px;
@@ -797,7 +876,7 @@ button.kanban-plugin__new-item-button {
 }
 
 .kanban-plugin__item-metadata-wrapper:not(:empty) {
-  background-color: var(--background-primary-alt);
+  background-color: var(--kanban-card-background, var(--background-primary-alt));
   padding-inline: 8px;
   padding-block: 6px;
 }
@@ -818,6 +897,11 @@ button.kanban-plugin__new-item-button {
   &.kanban-plugin__item-metadata-date-wrapper {
     display: inline-block;
   }
+}
+
+.kanban-plugin__linked-task-progress {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .kanban-plugin__item-metadata .is-button {

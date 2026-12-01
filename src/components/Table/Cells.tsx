@@ -10,6 +10,7 @@ import { DateAndTime, RelativeDate } from '../Item/DateAndTime';
 import { ItemCheckbox } from '../Item/ItemCheckbox';
 import { ItemContent, useDatePickers } from '../Item/ItemContent';
 import { useItemMenu } from '../Item/ItemMenu';
+import { getCardColorStyle } from '../Item/cardColors';
 import { MarkdownRenderer } from '../MarkdownRenderer/MarkdownRenderer';
 import { KanbanContext, SearchContext } from '../context';
 import { c, useGetDateColorFn } from '../helpers';
@@ -89,6 +90,8 @@ export const ItemCell = memo(
           // eslint-disable-next-line react/no-unknown-property
           onDblClick={onDoubleClick}
           className={c('item-content-wrapper')}
+          data-custom-background={item.data.backgroundColor ? true : undefined}
+          style={getCardColorStyle(item.data.backgroundColor)}
         >
           <div className={c('item-title-wrapper')}>
             <ItemCheckbox

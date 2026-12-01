@@ -70,6 +70,8 @@ export function maybeCompleteForMove(
     itemStrings.forEach((str, i) => {
       if (i === thisIndex) {
         next = destinationStateManager.getNewItem(str, checkChars[i]);
+        next.data.backgroundColor = item.data.backgroundColor;
+        next.data.progressIcon = item.data.progressIcon;
       } else {
         replacement = destinationStateManager.getNewItem(str, checkChars[i]);
       }
@@ -85,6 +87,7 @@ export function maybeCompleteForMove(
         checked: {
           $set: newShouldComplete,
         },
+        inProgress: { $set: false },
         checkChar: {
           $set: newShouldComplete ? getTaskStatusDone() : ' ',
         },
@@ -298,10 +301,10 @@ export function getDateColorFn(dateColors: DateColor[]) {
       }
 
       if (key.direction === 'before') {
-        return date.isBetween(o[0], now, granularity, '[]');
+        return date.isBetween(now.clone().subtract(key.distance, key.unit), now, granularity, '[]');
       }
 
-      return date.isBetween(now, o[0], granularity, '[]');
+      return date.isBetween(now, now.clone().add(key.distance, key.unit), granularity, '[]');
     });
 
     if (result) {

@@ -1,4 +1,5 @@
 import { EditorView } from '@codemirror/view';
+import { moment } from 'obsidian';
 import { memo } from 'preact/compat';
 import {
   Dispatch,
@@ -12,6 +13,7 @@ import {
 import { StateManager } from 'src/StateManager';
 import { useNestedEntityPath } from 'src/dnd/components/Droppable';
 import { Path } from 'src/dnd/types';
+import { t } from 'src/lang/helpers';
 import { getTaskStatusDone, toggleTaskString } from 'src/parsers/helpers/inlineMetadata';
 
 import { MarkdownEditor, allowNewLine } from '../Editor/MarkdownEditor';
@@ -25,6 +27,7 @@ import { EditState, EditingState, Item, isEditing } from '../types';
 import { DateAndTime, RelativeDate } from './DateAndTime';
 import { InlineMetadata } from './InlineMetadata';
 import {
+  InlinePickerTarget,
   constructDatePicker,
   constructMenuDatePickerOnChange,
   constructMenuTimePickerOnChange,
@@ -36,7 +39,11 @@ export function useDatePickers(item: Item, explicitPath?: Path) {
   const path = explicitPath || useNestedEntityPath();
 
   return useMemo(() => {
-    const onEditDate = (e: MouseEvent) => {
+    const onEditDate = (
+      e: MouseEvent,
+      target?: InlinePickerTarget,
+      selected = item.data.metadata.date
+    ) => {
       constructDatePicker(
         e.view,
         stateManager,
@@ -46,13 +53,18 @@ export function useDatePickers(item: Item, explicitPath?: Path) {
           boardModifiers,
           item,
           hasDate: true,
+          target,
           path,
         }),
-        item.data.metadata.date?.toDate()
+        selected?.toDate()
       );
     };
 
-    const onEditTime = (e: MouseEvent) => {
+    const onEditTime = (
+      e: MouseEvent,
+      target?: InlinePickerTarget,
+      selected = item.data.metadata.time
+    ) => {
       constructTimePicker(
         e.view, // Preact uses real events, so this is safe
         stateManager,
@@ -62,9 +74,10 @@ export function useDatePickers(item: Item, explicitPath?: Path) {
           boardModifiers,
           item,
           hasTime: true,
+          target,
           path,
         }),
-        item.data.metadata.time
+        selected
       );
     };
 
@@ -190,6 +203,8 @@ export const ItemContent = memo(function ItemContent({
 }: ItemContentProps) {
   const { stateManager, filePath, boardModifiers } = useContext(KanbanContext);
   const getDateColor = useGetDateColorFn(stateManager);
+  const showLinkedTaskProgress = stateManager.useSetting('show-linked-task-progress') ?? true;
+  const progress = showLinkedTaskProgress ? item.data.metadata.taskProgress : undefined;
   const titleRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -218,10 +233,20 @@ export const ItemContent = memo(function ItemContent({
   const onWrapperClick = useCallback(
     (e: MouseEvent) => {
       if (e.targetNode.instanceOf(HTMLElement)) {
-        if (e.targetNode.hasClass(c('item-metadata-date'))) {
-          onEditDate(e);
-        } else if (e.targetNode.hasClass(c('item-metadata-time'))) {
-          onEditTime(e);
+        const field = e.targetNode.closest<HTMLElement>(
+          `.${c('item-metadata-date')}, .${c('item-metadata-time')}`
+        );
+        if (!field) return;
+        const picker = field.hasClass(c('item-metadata-date')) ? onEditDate : onEditTime;
+        const data = field.parentElement?.dataset;
+        if (data?.token) {
+          picker(
+            e,
+            { token: decodeURIComponent(data.token), occurrence: Number(data.occurrence) },
+            moment(data.date)
+          );
+        } else {
+          picker(e);
         }
       }
     },
@@ -293,17 +318,29 @@ export const ItemContent = memo(function ItemContent({
           onPointerUp={onCheckboxContainerClick}
         />
       )}
-      {showMetadata && (
+      {(showMetadata || progress) && (
         <div className={c('item-metadata')}>
-          <RelativeDate item={item} stateManager={stateManager} />
-          <DateAndTime
-            item={item}
-            stateManager={stateManager}
-            filePath={filePath}
-            getDateColor={getDateColor}
-          />
-          <InlineMetadata item={item} stateManager={stateManager} />
-          <Tags tags={item.data.metadata.tags} searchQuery={searchQuery} />
+          {progress && (
+            <span
+              className={c('linked-task-progress')}
+              title={t('Completed tasks in the card and linked note')}
+            >
+              {progress.completed}/{progress.total}
+            </span>
+          )}
+          {showMetadata && (
+            <>
+              <RelativeDate item={item} stateManager={stateManager} />
+              <DateAndTime
+                item={item}
+                stateManager={stateManager}
+                filePath={filePath}
+                getDateColor={getDateColor}
+              />
+              <InlineMetadata item={item} stateManager={stateManager} />
+              <Tags tags={item.data.metadata.tags} searchQuery={searchQuery} />
+            </>
+          )}
         </div>
       )}
     </div>

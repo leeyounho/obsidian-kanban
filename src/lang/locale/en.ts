@@ -1,6 +1,20 @@
 // English
 
 const en = {
+  'Show card and linked note task progress': 'Show card and linked note task progress',
+  'Completed tasks in the card and linked note': 'Completed tasks in the card and linked note',
+  'Show date and time actions in the card menu': 'Show date and time actions in the card menu',
+  'Pin notes in File explorer': 'Pin notes in File explorer',
+  'Pin note to top': 'Pin note to top',
+  'Unpin note': 'Unpin note',
+  'In progress': 'In progress',
+  'Default left-click icon': 'Default left-click icon',
+  'Click to toggle progress. Right-click to choose an icon.': 'Click to toggle progress. Right-click to choose an icon.',
+  'Half-filled circle': 'Half-filled circle',
+  'Green check': 'Green check',
+  'Red X': 'Red X',
+  'Hide the empty progress circle by default': 'Hide the empty progress circle by default',
+  'Show the empty circle on hover or keyboard focus.': 'Show the empty circle on hover or keyboard focus.',
   // main.ts
   'Open as kanban board': 'Open as kanban board',
   'Create new board': 'Create new board',
@@ -77,7 +91,22 @@ const en = {
   'When toggled, a checkbox will be displayed with each card':
     'When toggled, a checkbox will be displayed with each card',
   'Reset to default': 'Reset to default',
+  'Red': 'Red',
+  'Orange': 'Orange',
+  'Yellow': 'Yellow',
+  'Green': 'Green',
+  'Blue': 'Blue',
+  'Purple': 'Purple',
+  'Pink': 'Pink',
+  'Others...': 'Others...',
+  'Card background color': 'Card background color',
   'Date & Time': 'Date & Time',
+  'Flash taskbar for card alarms': 'Flash taskbar for card alarms',
+  'Scheduled card alarm': 'Scheduled card alarm',
+  'Taskbar flashing is unavailable in this version of Obsidian.':
+    'Taskbar flashing is unavailable in this version of Obsidian.',
+  'Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.':
+    'Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.',
   'Date trigger': 'Date trigger',
   'When this is typed, it will trigger the date selector':
     'When this is typed, it will trigger the date selector',

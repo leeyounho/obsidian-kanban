@@ -1,5 +1,6 @@
 import update from 'immutability-helper';
 import { Content, List, Parent, Root } from 'mdast';
+import { fromMarkdown } from 'mdast-util-from-markdown';
 import { ListItem } from 'mdast-util-from-markdown/lib';
 import { toString } from 'mdast-util-to-string';
 import { stringifyYaml } from 'obsidian';
@@ -21,6 +22,7 @@ import { t } from 'src/lang/helpers';
 import { visit } from 'unist-util-visit';
 
 import { archiveString, completeString, settingsToCodeblock } from '../common';
+import { gfmTaskListItem, gfmTaskListItemFromMarkdown } from '../extensions/taskList';
 import { DateNode, FileNode, TimeNode, ValueNode } from '../extensions/types';
 import {
   ContentBoundary,
@@ -30,7 +32,7 @@ import {
   getStringFromBoundary,
 } from '../helpers/ast';
 import { hydrateItem, preprocessTitle } from '../helpers/hydrateBoard';
-import { extractInlineFields, taskFields } from '../helpers/inlineMetadata';
+import { extractInlineFields, getTaskStatusDone, taskFields } from '../helpers/inlineMetadata';
 import {
   addBlockId,
   dedentNewLines,
@@ -46,6 +48,35 @@ import { parseFragment } from '../parseMarkdown';
 
 interface TaskItem extends ListItem {
   checkChar?: string;
+}
+
+function getCardTaskProgress(stateManager: StateManager, data: ItemData) {
+  const { fileAccessor } = data.metadata;
+  const cache = stateManager.app.metadataCache;
+  const file = fileAccessor && cache.getFirstLinkpathDest(fileAccessor.target, stateManager.file.path);
+  const linkedItems = file && cache.getFileCache(file)?.listItems;
+  const statuses: string[] = [];
+
+  for (const { task } of linkedItems || []) {
+    if (task !== undefined) statuses.push(task);
+  }
+
+  if (/\[[^\]\r\n]\]/.test(data.titleRaw)) {
+    const content = fromMarkdown(data.titleRaw, {
+      extensions: [gfmTaskListItem],
+      mdastExtensions: [gfmTaskListItemFromMarkdown],
+    });
+    visit(content, 'listItem', (node: TaskItem) => {
+      if (node.checkChar !== undefined) statuses.push(node.checkChar);
+    });
+  }
+
+  if (!statuses.length) return undefined;
+  const done = getTaskStatusDone();
+  return {
+    completed: statuses.filter((status) => status === 'x' || status === 'X' || status === done).length,
+    total: statuses.length,
+  };
 }
 
 export function listItemToItemData(stateManager: StateManager, md: string, item: TaskItem) {
@@ -66,8 +97,18 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
   const itemBoundary: ContentBoundary = { start, end };
 
   let itemContent = getStringFromBoundary(md, itemBoundary);
+  const colorMarker = /^%%kanban-color:(#[\da-f]{6})%%(?: |$)/i.exec(itemContent);
+  if (colorMarker) {
+    itemContent = itemContent.slice(colorMarker[0].length);
+    itemBoundary.start += colorMarker[0].length;
+  }
 
-  // Handle empty task
+  const progressMarker = /^%%kanban-in-(progress|idle)(?::(circle|check|cross))?%%(?: |$)/.exec(itemContent);
+  if (progressMarker) {
+    itemContent = itemContent.slice(progressMarker[0].length);
+    itemBoundary.start += progressMarker[0].length;
+  }
+
   if (itemContent === '[' + (item.checked ? item.checkChar : ' ') + ']') {
     itemContent = '';
   }
@@ -90,6 +131,9 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
   );
 
   const itemData: ItemData = {
+    backgroundColor: colorMarker?.[1],
+    inProgress: progressMarker?.[1] === 'progress' && !item.checked,
+    progressIcon: progressMarker?.[2] as ItemData['progressIcon'],
     titleRaw: removeBlockId(dedentNewLines(replaceBrs(itemContent))),
     blockId: undefined,
     title: '',
@@ -223,6 +267,7 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
   }
 
   itemData.metadata.tags?.sort(defaultSort);
+  itemData.metadata.taskProgress = getCardTaskProgress(stateManager, itemData);
 
   return itemData;
 }
@@ -337,6 +382,9 @@ export function updateItemContent(stateManager: StateManager, oldItem: Item, new
 
   const ast = parseFragment(stateManager, md);
   const itemData = listItemToItemData(stateManager, md, (ast.children[0] as List).children[0]);
+  itemData.backgroundColor = oldItem.data.backgroundColor;
+  itemData.inProgress = oldItem.data.inProgress;
+  itemData.progressIcon = oldItem.data.progressIcon;
   const newItem = update(oldItem, {
     data: {
       $set: itemData,
@@ -401,7 +449,14 @@ export function reparseBoard(stateManager: StateManager, board: Board) {
 }
 
 function itemToMd(item: Item) {
-  return `- [${item.data.checkChar}] ${addBlockId(indentNewLines(item.data.titleRaw), item)}`;
+  const color = item.data.backgroundColor;
+  const marker = color ? `%%kanban-color:${color}%% ` : '';
+  const active = item.data.inProgress && !item.data.checked;
+  const icon = item.data.progressIcon;
+  const progress = active || icon
+    ? `%%kanban-in-${active ? 'progress' : 'idle'}${icon ? ':' + icon : ''}%% `
+    : '';
+  return `- [${item.data.checkChar}] ${marker}${progress}${addBlockId(indentNewLines(item.data.titleRaw), item)}`;
 }
 
 function laneToMd(lane: Lane) {

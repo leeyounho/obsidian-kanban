@@ -3,6 +3,7 @@ import {
   App,
   DropdownComponent,
   Modal,
+  Platform,
   PluginSettingTab,
   Setting,
   ToggleComponent,
@@ -22,6 +23,7 @@ import {
   DateColorSettingTemplate,
   MetadataSetting,
   MetadataSettingTemplate,
+  ProgressIcon,
   TagColor,
   TagColorSetting,
   TagColorSettingTemplate,
@@ -36,7 +38,14 @@ import { frontmatterKey } from './parsers/common';
 import {
   createSearchSelect,
   defaultDateTrigger,
+  defaultArchiveLimit,
+  defaultLaneWidth,
+  defaultProgressIcon,
+  defaultFlashTaskbar,
+  defaultDateColors,
+  defaultHideCardCount,
   defaultMetadataPosition,
+  defaultNewCardInsertionMethod,
   defaultTimeTrigger,
   getListOptions,
 } from './settingHelpers';
@@ -80,6 +89,10 @@ export interface KanbanSettings {
   'show-archive-all'?: boolean;
   'show-board-settings'?: boolean;
   'show-checkboxes'?: boolean;
+  'show-card-date-time-menu'?: boolean;
+  'show-linked-task-progress'?: boolean;
+  'hide-idle-progress-icon'?: boolean;
+  'progress-icon'?: ProgressIcon;
   'show-relative-date'?: boolean;
   'show-search'?: boolean;
   'show-set-view'?: boolean;
@@ -90,6 +103,8 @@ export interface KanbanSettings {
   'tag-sort'?: TagSort[];
   'time-format'?: string;
   'time-trigger'?: string;
+  'flash-taskbar'?: boolean;
+  'pin-explorer-notes'?: boolean;
 }
 
 export interface KanbanViewSettings {
@@ -128,6 +143,10 @@ export const settingKeyLookup: Set<keyof KanbanSettings> = new Set([
   'show-archive-all',
   'show-board-settings',
   'show-checkboxes',
+  'show-card-date-time-menu',
+  'show-linked-task-progress',
+  'hide-idle-progress-icon',
+  'progress-icon',
   'show-relative-date',
   'show-search',
   'show-set-view',
@@ -172,10 +191,11 @@ export class SettingsManager {
   }
 
   applySettingsUpdate(spec: Spec<KanbanSettings>) {
+    this.settings = update(this.settings, spec);
     this.win.clearTimeout(this.applyDebounceTimer);
 
     this.applyDebounceTimer = this.win.setTimeout(() => {
-      this.settings = update(this.settings, spec);
+      this.applyDebounceTimer = 0;
       this.config.onSettingsChange(this.settings);
     }, 1000);
   }
@@ -282,11 +302,11 @@ export class SettingsManager {
 
         const [value, globalValue] = this.getSetting('new-card-insertion-method', local);
 
-        dropdown.setValue((value as string) || (globalValue as string) || 'append');
+        dropdown.setValue((value ?? globalValue ?? defaultNewCardInsertionMethod) as string);
         dropdown.onChange((value) => {
           this.applySettingsUpdate({
             'new-card-insertion-method': {
-              $set: value as 'prepend' | 'append',
+              $set: value as KanbanSettings['new-card-insertion-method'],
             },
           });
         });
@@ -304,11 +324,7 @@ export class SettingsManager {
 
             const [value, globalValue] = this.getSetting('hide-card-count', local);
 
-            if (value !== undefined) {
-              toggle.setValue(value as boolean);
-            } else if (globalValue !== undefined) {
-              toggle.setValue(globalValue as boolean);
-            }
+            toggle.setValue((value ?? globalValue ?? defaultHideCardCount) as boolean);
 
             toggle.onChange((newValue) => {
               this.applySettingsUpdate({
@@ -323,7 +339,7 @@ export class SettingsManager {
               .setTooltip(t('Reset to default'))
               .onClick(() => {
                 const [, globalValue] = this.getSetting('hide-card-count', local);
-                toggleComponent.setValue(!!globalValue);
+                toggleComponent.setValue((globalValue as boolean) ?? defaultHideCardCount);
 
                 this.applySettingsUpdate({
                   $unset: ['hide-card-count'],
@@ -339,8 +355,8 @@ export class SettingsManager {
         const [value, globalValue] = this.getSetting('lane-width', local);
 
         text.inputEl.setAttr('type', 'number');
-        text.inputEl.placeholder = `${globalValue ? globalValue : '272'} (default)`;
-        text.inputEl.value = value ? value.toString() : '';
+        text.inputEl.placeholder = `${globalValue ?? defaultLaneWidth} (default)`;
+        text.inputEl.value = value?.toString() ?? '';
 
         text.onChange((val) => {
           if (val && numberRegEx.test(val)) {
@@ -413,11 +429,11 @@ export class SettingsManager {
         const [value, globalValue] = this.getSetting('max-archive-size', local);
 
         text.inputEl.setAttr('type', 'number');
-        text.inputEl.placeholder = `${globalValue ? globalValue : '-1'} (default)`;
-        text.inputEl.value = value ? value.toString() : '';
+        text.inputEl.placeholder = `${globalValue ?? defaultArchiveLimit} (default)`;
+        text.inputEl.value = value?.toString() ?? '';
 
         text.onChange((val) => {
-          if (val && numberRegEx.test(val)) {
+          if (/^(?:-1|\d+)$/.test(val)) {
             text.inputEl.removeClass('error');
 
             this.applySettingsUpdate({
@@ -605,11 +621,7 @@ export class SettingsManager {
 
             const [value, globalValue] = this.getSetting('move-dates', local);
 
-            if (value !== undefined) {
-              toggle.setValue(value as boolean);
-            } else if (globalValue !== undefined) {
-              toggle.setValue(globalValue as boolean);
-            }
+            toggle.setValue(Boolean(value ?? globalValue));
 
             toggle.onChange((newValue) => {
               this.applySettingsUpdate({
@@ -624,7 +636,7 @@ export class SettingsManager {
               .setTooltip(t('Reset to default'))
               .onClick(() => {
                 const [, globalValue] = this.getSetting('move-dates', local);
-                toggleComponent.setValue((globalValue as boolean) ?? true);
+                toggleComponent.setValue(!!globalValue);
 
                 this.applySettingsUpdate({
                   $unset: ['move-dates'],
@@ -920,9 +932,9 @@ export class SettingsManager {
       });
 
     new Setting(contentEl).then((setting) => {
-      const [value] = this.getSetting('date-colors', local);
+      const [value, globalValue] = this.getSetting('date-colors', local);
 
-      const keys: DateColorSetting[] = ((value || []) as DateColor[]).map((k) => {
+      const keys: DateColorSetting[] = ((value ?? globalValue ?? defaultDateColors) as DateColor[]).map((k) => {
         return {
           ...DateColorSettingTemplate,
           id: generateInstanceId(),
@@ -974,11 +986,7 @@ export class SettingsManager {
 
             const [value, globalValue] = this.getSetting('archive-with-date', local);
 
-            if (value !== undefined) {
-              toggle.setValue(value as boolean);
-            } else if (globalValue !== undefined) {
-              toggle.setValue(globalValue as boolean);
-            }
+            toggle.setValue((value ?? globalValue ?? true) as boolean);
 
             toggle.onChange((newValue) => {
               this.applySettingsUpdate({
@@ -993,7 +1001,7 @@ export class SettingsManager {
               .setTooltip(t('Reset to default'))
               .onClick(() => {
                 const [, globalValue] = this.getSetting('archive-with-date', local);
-                toggleComponent.setValue(!!globalValue);
+                toggleComponent.setValue((globalValue as boolean) ?? true);
 
                 this.applySettingsUpdate({
                   $unset: ['archive-with-date'],
@@ -1223,11 +1231,7 @@ export class SettingsManager {
 
             const [value, globalValue] = this.getSetting('move-task-metadata', local);
 
-            if (value !== undefined) {
-              toggle.setValue(value as boolean);
-            } else if (globalValue !== undefined) {
-              toggle.setValue(globalValue as boolean);
-            }
+            toggle.setValue(Boolean(value ?? globalValue));
 
             toggle.onChange((newValue) => {
               this.applySettingsUpdate({
@@ -1242,7 +1246,7 @@ export class SettingsManager {
               .setTooltip(t('Reset to default'))
               .onClick(() => {
                 const [, globalValue] = this.getSetting('move-task-metadata', local);
-                toggleComponent.setValue((globalValue as boolean) ?? true);
+                toggleComponent.setValue(!!globalValue);
 
                 this.applySettingsUpdate({
                   $unset: ['move-task-metadata'],
@@ -1322,7 +1326,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-add-list', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue((globalValue as boolean) ?? true);
 
               this.applySettingsUpdate({
                 $unset: ['show-add-list'],
@@ -1362,7 +1366,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-archive-all', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue((globalValue as boolean) ?? true);
 
               this.applySettingsUpdate({
                 $unset: ['show-archive-all'],
@@ -1379,15 +1383,7 @@ export class SettingsManager {
           toggleComponent = toggle;
 
           const [value, globalValue] = this.getSetting('show-view-as-markdown', local);
-
-          if (value !== undefined && value !== null) {
-            toggle.setValue(value as boolean);
-          } else if (globalValue !== undefined && globalValue !== null) {
-            toggle.setValue(globalValue as boolean);
-          } else {
-            // default
-            toggle.setValue(true);
-          }
+          toggle.setValue(Boolean(value ?? globalValue));
 
           toggle.onChange((newValue) => {
             this.applySettingsUpdate({
@@ -1402,7 +1398,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-view-as-markdown', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue(Boolean(globalValue));
 
               this.applySettingsUpdate({
                 $unset: ['show-view-as-markdown'],
@@ -1442,7 +1438,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-board-settings', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue((globalValue as boolean) ?? true);
 
               this.applySettingsUpdate({
                 $unset: ['show-board-settings'],
@@ -1459,15 +1455,7 @@ export class SettingsManager {
           toggleComponent = toggle;
 
           const [value, globalValue] = this.getSetting('show-search', local);
-
-          if (value !== undefined && value !== null) {
-            toggle.setValue(value as boolean);
-          } else if (globalValue !== undefined && globalValue !== null) {
-            toggle.setValue(globalValue as boolean);
-          } else {
-            // default
-            toggle.setValue(true);
-          }
+          toggle.setValue(Boolean(value ?? globalValue));
 
           toggle.onChange((newValue) => {
             this.applySettingsUpdate({
@@ -1482,7 +1470,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-search', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue(Boolean(globalValue));
 
               this.applySettingsUpdate({
                 $unset: ['show-search'],
@@ -1499,15 +1487,7 @@ export class SettingsManager {
           toggleComponent = toggle;
 
           const [value, globalValue] = this.getSetting('show-set-view', local);
-
-          if (value !== undefined && value !== null) {
-            toggle.setValue(value as boolean);
-          } else if (globalValue !== undefined && globalValue !== null) {
-            toggle.setValue(globalValue as boolean);
-          } else {
-            // default
-            toggle.setValue(true);
-          }
+          toggle.setValue(Boolean(value ?? globalValue));
 
           toggle.onChange((newValue) => {
             this.applySettingsUpdate({
@@ -1522,7 +1502,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-set-view', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue(Boolean(globalValue));
 
               this.applySettingsUpdate({
                 $unset: ['show-set-view'],
@@ -1530,9 +1510,123 @@ export class SettingsManager {
             });
         });
     });
+
+    contentEl.createEl('h4', { text: 'Custom settings' });
+
+    if (!local) {
+      new Setting(contentEl)
+        .setName(t('Pin notes in File explorer'))
+        .addToggle((toggle) =>
+          toggle.setValue(this.settings['pin-explorer-notes'] ?? true).onChange((enabled) => {
+            this.applySettingsUpdate({ 'pin-explorer-notes': { $set: enabled } });
+          })
+        );
+    }
+
+    new Setting(contentEl)
+      .setName(t('Show card and linked note task progress'))
+      .then((setting) => {
+        const key = 'show-linked-task-progress';
+        const inherited = () => (local ? this.plugin.settings[key] : undefined) ?? true;
+        let control: ToggleComponent;
+        setting.addToggle((toggle) => {
+          control = toggle;
+          toggle.setValue(this.settings[key] ?? inherited()).onChange((enabled) => {
+            this.applySettingsUpdate({ [key]: { $set: enabled } });
+          });
+        });
+        setting.addExtraButton((button) => {
+          button.setIcon('lucide-rotate-ccw').setTooltip(t('Reset to default')).onClick(() => {
+            control.setValue(inherited());
+            this.applySettingsUpdate({ $unset: [key] });
+          });
+        });
+      });
+
+    new Setting(contentEl)
+      .setName(t('Show date and time actions in the card menu'))
+      .then((setting) => {
+        const key = 'show-card-date-time-menu';
+        const inherited = () => local && !!this.plugin.settings[key];
+        let control: ToggleComponent;
+        setting.addToggle((toggle) => {
+          control = toggle;
+          toggle.setValue(this.settings[key] ?? inherited()).onChange((enabled) => {
+            this.applySettingsUpdate({ [key]: { $set: enabled } });
+          });
+        });
+        setting.addExtraButton((button) => {
+          button.setIcon('lucide-rotate-ccw').setTooltip(t('Reset to default')).onClick(() => {
+            control.setValue(inherited());
+            this.applySettingsUpdate({ $unset: [key] });
+          });
+        });
+      });
+
+    new Setting(contentEl)
+      .setName(t('Hide the empty progress circle by default'))
+      .setDesc(t('Show the empty circle on hover or keyboard focus.'))
+      .then((setting) => {
+        const key = 'hide-idle-progress-icon';
+        const inherited = () => (local ? this.plugin.settings[key] ?? true : true);
+        let control: ToggleComponent;
+        setting.addToggle((toggle) => {
+          control = toggle;
+          toggle.setValue(this.settings[key] ?? inherited()).onChange((enabled) => {
+            this.applySettingsUpdate({ [key]: { $set: enabled } });
+          });
+        });
+        setting.addExtraButton((button) => {
+          button.setIcon('lucide-rotate-ccw').setTooltip(t('Reset to default')).onClick(() => {
+            control.setValue(inherited());
+            this.applySettingsUpdate({ $unset: [key] });
+          });
+        });
+      });
+
+    new Setting(contentEl)
+      .setName(t('Default left-click icon'))
+      .then((setting) => {
+        const key = 'progress-icon';
+        const inherited = () => (local ? this.plugin.settings[key] : undefined) ?? defaultProgressIcon;
+        let control: DropdownComponent;
+        setting.addDropdown((dropdown) => {
+          control = dropdown;
+          dropdown
+            .addOption('circle', t('Half-filled circle'))
+            .addOption('check', t('Green check'))
+            .addOption('cross', t('Red X'))
+            .setValue(this.settings[key] ?? inherited())
+            .onChange((value: NonNullable<KanbanSettings[typeof key]>) => {
+              this.applySettingsUpdate({ [key]: { $set: value } });
+            });
+        });
+        setting.addExtraButton((button) => {
+          button.setIcon('lucide-rotate-ccw').setTooltip(t('Reset to default')).onClick(() => {
+            control.setValue(inherited());
+            this.applySettingsUpdate({ $unset: [key] });
+          });
+        });
+      });
+
+    if (!local && Platform.isDesktopApp && Platform.isWin) {
+      new Setting(contentEl)
+        .setName(t('Flash taskbar for card alarms'))
+        .setDesc(t('Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.'))
+        .addToggle((toggle) =>
+          toggle.setValue(this.settings['flash-taskbar'] ?? defaultFlashTaskbar).onChange((enabled) => {
+            this.applySettingsUpdate({ 'flash-taskbar': { $set: enabled } });
+          })
+        );
+    }
   }
 
   cleanUp() {
+    if (this.applyDebounceTimer) {
+      this.win.clearTimeout(this.applyDebounceTimer);
+      this.applyDebounceTimer = 0;
+      this.config.onSettingsChange(this.settings);
+    }
     this.win = null;
     this.cleanupFns.forEach((fn) => fn());
     this.cleanupFns = [];
@@ -1576,12 +1670,16 @@ export class KanbanSettingsTab extends PluginSettingTab {
     this.settingsManager = new SettingsManager(plugin, config, plugin.settings);
   }
 
+  hide() {
+    this.settingsManager.cleanUp();
+  }
+
   display() {
     const { containerEl } = this;
 
     containerEl.empty();
     containerEl.addClass(c('board-settings-modal'));
 
-    this.settingsManager.constructUI(containerEl, t('Kanban Plugin'), false);
+    this.settingsManager.constructUI(containerEl, this.plugin.manifest.name, false);
   }
 }
