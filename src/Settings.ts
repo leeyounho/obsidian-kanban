@@ -34,7 +34,6 @@ import {
 import { getParentWindow } from './dnd/util/getWindow';
 import { t } from './lang/helpers';
 import KanbanPlugin from './main';
-import type { AiProvider, NoteTerminalCommand } from './noteTerminalConfig';
 import { frontmatterKey } from './parsers/common';
 import {
   createSearchSelect,
@@ -52,7 +51,7 @@ import {
 } from './settingHelpers';
 import { cleanUpDateSettings, renderDateSettings } from './settings/DateColorSettings';
 import { cleanupMetadataSettings, renderMetadataSettings } from './settings/MetadataSettings';
-import { renderNoteTerminalSettings } from './settings/NoteTerminalSettings';
+import { renderEditorAiSettings } from './settings/EditorAiSettings';
 import { cleanUpTagSettings, renderTagSettings } from './settings/TagColorSettings';
 import { cleanUpTagSortSettings, renderTagSortSettings } from './settings/TagSortSettings';
 
@@ -108,15 +107,13 @@ export interface KanbanSettings {
   'flash-taskbar'?: boolean;
   'pin-explorer-notes'?: boolean;
   'editor-ai'?: boolean;
-  'ai-provider'?: AiProvider;
-  'ai-connection'?: 'cli' | 'api';
+  'ai-connection'?: 'api' | 'ollama';
   'ai-profiles'?: Record<string, { model?: string; effort?: string }>;
+  'ai-ollama-url'?: string;
+  'ai-ollama-key-env'?: string;
+  'ai-request-headers'?: Partial<Record<'api' | 'ollama', string>>;
   'ai-api-url'?: string;
   'ai-api-key-env'?: string;
-  'note-terminal-shell'?: 'powershell' | 'cmd';
-  'note-terminal-executable'?: string;
-  'note-terminal-arguments'?: string;
-  'note-terminal-commands'?: NoteTerminalCommand[];
 }
 
 export interface KanbanViewSettings {
@@ -239,7 +236,10 @@ export class SettingsManager {
       });
     }
 
-    this.renderCustomSettings(contentEl, local);
+    this.renderCustomSettings(contentEl.createEl('section'), local);
+
+    contentEl.createEl('hr');
+    contentEl.createEl('h4', { text: t('General settings') });
 
     new Setting(contentEl)
       .setName(t('Display card checkbox'))
@@ -1648,7 +1648,7 @@ export class SettingsManager {
     }
 
     if (!local && Platform.isDesktopApp) {
-      renderNoteTerminalSettings(addCustomSettingsGroup(t('Note terminal')), this);
+      renderEditorAiSettings(addCustomSettingsGroup(t('Editor AI prompt')), this);
     }
   }
 

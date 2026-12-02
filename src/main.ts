@@ -23,7 +23,6 @@ import { getParentWindow } from './dnd/util/getWindow';
 import { registerExplorerPins } from './explorerPins';
 import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
-import { registerNoteTerminals } from './noteTerminals';
 import { basicFrontmatter, frontmatterKey } from './parsers/common';
 import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
 import { defaultFlashTaskbar } from './settingHelpers';
@@ -224,7 +223,6 @@ export default class KanbanPlugin extends Plugin {
     this.registerMonkeyPatches();
     this.registerCommands();
     this.registerEvents();
-    registerNoteTerminals(this);
 
     // Mount an empty component to start; views will be added as we go
     this.mount(window);
