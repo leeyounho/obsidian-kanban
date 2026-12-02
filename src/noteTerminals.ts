@@ -12,15 +12,18 @@ import { t } from './lang/helpers';
 import type KanbanPlugin from './main';
 import {
   NoteTerminalCommand,
-  defaultNoteTerminalCommands,
   defaultTerminalArguments,
+  getAiProvider,
   getExecutableShell,
+  isAiProviderCommand,
+  isDefaultAiCommand,
   isWindowsTerminal,
 } from './noteTerminalConfig';
 
 const directCommands = [
   { command: 'claude', title: 'Run Claude Code in note folder' },
   { command: 'codex', title: 'Run Codex in note folder' },
+  { command: 'opencode', title: 'Run OpenCode in note folder' },
 ] as const;
 
 function quoteWindowsPath(path: string) {
@@ -145,10 +148,14 @@ export function registerNoteTerminals(plugin: KanbanPlugin) {
   const launch = (file: TFile, command: string) => {
     if (file.parent) launchNoteCommand(plugin, adapter.getFullPath(file.parent.path), command);
   };
-  const getCommands = () =>
-    (plugin.settings['note-terminal-commands'] ?? defaultNoteTerminalCommands).filter(
-      ({ name, command }) => name.trim() && command.trim()
+  const getCommands = () => {
+    const selected = getAiProvider(plugin.settings['ai-provider']);
+    const commands = (plugin.settings['note-terminal-commands'] ?? []).filter(
+      (entry) => entry.name.trim() && entry.command.trim() && !isDefaultAiCommand(entry)
     );
+    const active = commands.find(({ id }) => id === selected.id) ?? selected;
+    return [active, ...commands.filter(({ id }) => !isAiProviderCommand(id))];
+  };
 
   const chooseCommand = (file: TFile, commands: NoteTerminalCommand[]) => {
     const picker = new (class extends FuzzySuggestModal<NoteTerminalCommand> {
@@ -172,8 +179,11 @@ export function registerNoteTerminals(plugin: KanbanPlugin) {
     checkCallback: (checking) => {
       const file = workspace.getActiveFile();
       const commands = getCommands();
-      if (!isNote(file) || !commands.length) return false;
-      if (!checking) chooseCommand(file, commands);
+      if (!isNote(file)) return false;
+      if (!checking) {
+        if (commands.length === 1) launch(file, commands[0].command.trim());
+        else chooseCommand(file, commands);
+      }
       return true;
     },
   });
@@ -196,11 +206,13 @@ export function registerNoteTerminals(plugin: KanbanPlugin) {
     workspace.on('file-menu', (menu, file, source) => {
       if (!isNote(file) || source === 'link-context-menu') return;
       const commands = getCommands();
-      if (!commands.length) return;
 
       menu.addItem((item: MenuItem & { setSubmenu?: () => Menu }) => {
         item.setTitle(t('Run command in note folder')).setIcon('terminal');
-        if (item.setSubmenu) {
+        if (commands.length === 1) {
+          const [entry] = commands;
+          item.setTitle(entry.name.trim()).onClick(() => launch(file, entry.command.trim()));
+        } else if (item.setSubmenu) {
           const submenu = item.setSubmenu();
           for (const entry of commands) {
             submenu.addItem((choice) => {

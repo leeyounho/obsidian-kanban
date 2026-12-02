@@ -752,6 +752,30 @@ button.kanban-plugin__new-item-button {
   }
 }
 
+.kanban-plugin__braille-spinner {
+  display: inline-block;
+  color: var(--interactive-accent);
+  font: 14px/1 monospace;
+
+  &::before {
+    content: '⠋';
+    animation: kanban-braille-spin 800ms step-end infinite;
+  }
+}
+
+@keyframes kanban-braille-spin {
+  0% { content: '⠋'; }
+  10% { content: '⠙'; }
+  20% { content: '⠹'; }
+  30% { content: '⠸'; }
+  40% { content: '⠼'; }
+  50% { content: '⠴'; }
+  60% { content: '⠦'; }
+  70% { content: '⠧'; }
+  80% { content: '⠇'; }
+  90% { content: '⠏'; }
+}
+
 .kanban-plugin__progress-icon {
   &[data-shape='circle'] {
     color: var(--interactive-accent);
@@ -1875,4 +1899,26 @@ body:not(.native-scrollbars) .kanban-plugin__scroll-container::-webkit-scrollbar
   .kanban-plugin__date:hover {
     background-color: var(--date-background-color, rgba(var(--mono-rgb-100), 0.05));
   }
+}
+.cm-tooltip.kanban-ai-prompt {
+  z-index: var(--layer-popover);
+  padding: var(--size-4-2);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+  box-shadow: var(--shadow-s);
+
+  textarea {
+    display: block;
+    width: min(22rem, 80vw);
+    resize: vertical;
+  }
+}
+
+.kanban-ai-spinner {
+  color: var(--interactive-accent);
+}
+
+.kanban-ai-spinner::before {
+  content: attr(data-frame);
 }

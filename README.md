@@ -4,9 +4,17 @@ Custom Kanban is my fork of [mgmeyers's obsidian-kanban](https://github.com/mgme
 
 Go to **Settings → Custom Kanban → Custom settings** to configure the added features. You can turn task progress, note pinning, and Windows taskbar alerts on or off there. I also changed some defaults to suit my preferences. For example, list titles hide card counts by default, and new cards are added at the top using `Prepend (compact)`. You can change these defaults in the settings.
 
+## AI prompts in the desktop editor
+
+Choose Claude Code, Codex, or OpenCode under **Settings → Custom Kanban → Custom settings → Note terminal → AI provider**. Install and authenticate the selected CLI and make sure its command is on Obsidian’s `PATH`.
+
+In a Markdown note or Kanban card, press **Ctrl+G** to open the prompt at the cursor. Press **Enter** to send, **Shift+Enter** for a new line, or **Esc** to close the prompt or stop generation. Text already inserted stays in the editor.
+
+Under **Note terminal → Editor connection**, select **CLI** or **OpenAI-compatible API**. Each CLI and the API connection have their own model and reasoning effort settings. Empty CLI fields use the tool’s defaults. For API access, enter a model ID and the full Chat Completions endpoint. If the server requires a bearer token, enter the name of an environment variable available to Obsidian, such as `OPENAI_API_KEY`. **Test connection** sends a short prompt with the current settings. Each editor prompt starts an independent request.
+
 ## Run commands from a note on Windows
 
-Open a Markdown note or Kanban board and select **Run command in note folder** from the command palette or the file explorer context menu. Claude Code, Codex, and OpenCode are included. Add or edit entries under **Settings → Custom Kanban → Custom settings → Note terminal → Note folder commands**. Enter a display name and a command as you would type it in the selected shell. Install the CLI you want to use and make sure its command is on your Windows `PATH`.
+The note terminal uses the same **AI provider** selection. Open a Markdown note or Kanban board and use **Run command in note folder** in the command palette. The file explorer context menu shows the selected provider directly when it is the only configured command. Add or edit shell commands under **Settings → Custom Kanban → Custom settings → Note terminal → Note folder commands**.
 
 Under **Note terminal → Terminal launch**, choose **Windows PowerShell** (default) or **Command Prompt (CMD)**. Choose PowerShell for UNC network paths.
 

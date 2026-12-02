@@ -78,7 +78,7 @@ export interface ItemMetadata {
   inlineMetadata?: InlineField[];
 }
 
-export type ProgressIcon = 'circle' | 'check' | 'cross';
+export type ProgressIcon = 'circle' | 'check' | 'cross' | 'braille';
 
 export interface ItemData {
   inProgress?: boolean;

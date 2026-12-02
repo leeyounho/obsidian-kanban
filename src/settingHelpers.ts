@@ -14,7 +14,7 @@ export const defaultArchiveLimit = 1000;
 export const defaultProgressIcon = 'check';
 export const defaultFlashTaskbar = true;
 export const defaultDateColors: DateColor[] = [
-  { distance: 1, unit: 'days', direction: 'after', color: '#FFFFFF', backgroundColor: '#B42318' },
+  { isToday: true, color: '#FFFFFF', backgroundColor: '#B42318' },
   { distance: 7, unit: 'days', direction: 'after', color: '#3D2B00', backgroundColor: '#FFD966' },
   { isBefore: true, color: '#FFFFFF', backgroundColor: '#B42318' },
 ];

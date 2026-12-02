@@ -1,6 +1,12 @@
 import { insertBlankLine } from '@codemirror/commands';
 import { EditorSelection, Extension, Prec } from '@codemirror/state';
-import { EditorView, ViewUpdate, keymap, placeholder as placeholderExt } from '@codemirror/view';
+import {
+  EditorView,
+  ViewUpdate,
+  keymap,
+  placeholder as placeholderExt,
+  tooltips,
+} from '@codemirror/view';
 import classcat from 'classcat';
 import { EditorPosition, Editor as ObsidianEditor, Platform } from 'obsidian';
 import { MutableRefObject, useContext, useEffect, useRef } from 'preact/compat';
@@ -11,6 +17,7 @@ import { t } from 'src/lang/helpers';
 import { KanbanContext } from '../context';
 import { c, noop } from '../helpers';
 import { EditState, isEditing } from '../types';
+import { stopEditorAi } from './aiPrompt';
 import { datePlugins, stateManagerField } from './dateWidget';
 import { matchDateTrigger, matchTimeTrigger } from './suggest';
 
@@ -136,6 +143,11 @@ export function MarkdownEditor({
 
         extensions.push(stateManagerField.init(() => stateManager));
         extensions.push(datePlugins);
+        extensions.push(view.plugin.aiEditorExtension);
+        if (Platform.isDesktopApp) {
+          // Cards clip their contents. Host editor popups outside the board.
+          extensions.push(Prec.highest(tooltips({ parent: elRef.current.ownerDocument.body })));
+        }
         extensions.push(
           Prec.highest(
             EditorView.domEventHandlers({
@@ -177,7 +189,10 @@ export function MarkdownEditor({
 
         const makeEnterHandler = (mod: boolean, shift: boolean) => (cm: EditorView) => {
           const didRun = onEnter(cm, mod, shift);
-          if (didRun) return true;
+          if (didRun) {
+            stopEditorAi(cm);
+            return true;
+          }
           if (this.app.vault.getConfig('smartIndentList')) {
             this.editor.newlineAndIndentContinueMarkdownList();
           } else {

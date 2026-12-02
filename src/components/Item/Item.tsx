@@ -29,6 +29,10 @@ import { getCardColorStyle } from './cardColors';
 import { getItemClassModifiers } from './helpers';
 
 function ProgressGlyph({ icon, active }: { icon?: ProgressIcon; active: boolean }) {
+  if (active && icon === 'braille') {
+    return <span className={c('braille-spinner')} aria-hidden="true" />;
+  }
+
   return (
     <svg className={c('progress-icon')} data-shape={active ? icon ?? 'circle' : undefined} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
       {icon === 'check' || icon === 'cross' ? (
@@ -195,6 +199,7 @@ const ItemInner = memo(function ItemInner({
               addChoice(t('Half-filled circle'), 'circle');
               addChoice(t('Green check'), 'check');
               addChoice(t('Red X'), 'cross');
+              addChoice(t('Braille ASCII spinner'), 'braille');
               menu.showAtMouseEvent(e);
             }}
             onClick={(e) => {

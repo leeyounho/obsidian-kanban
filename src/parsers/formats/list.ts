@@ -103,7 +103,7 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
     itemBoundary.start += colorMarker[0].length;
   }
 
-  const progressMarker = /^%%kanban-in-(progress|idle)(?::(circle|check|cross))?%%(?: |$)/.exec(itemContent);
+  const progressMarker = /^%%kanban-in-(progress|idle)(?::(circle|check|cross|braille))?%%(?: |$)/.exec(itemContent);
   if (progressMarker) {
     itemContent = itemContent.slice(progressMarker[0].length);
     itemBoundary.start += progressMarker[0].length;

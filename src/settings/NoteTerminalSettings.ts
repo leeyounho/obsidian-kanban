@@ -1,15 +1,161 @@
-import { DropdownComponent, Notice, Setting } from 'obsidian';
+import { DropdownComponent, FileSystemAdapter, Notice, Platform, Setting } from 'obsidian';
 
 import type { SettingsManager } from '../Settings';
 import { c, generateInstanceId } from '../components/helpers';
+import { aiProfileKey, defaultAiUrl, streamAi } from '../editorAiConnection';
 import { t } from '../lang/helpers';
 import {
-  defaultNoteTerminalCommands,
+  AiProvider,
+  aiProviders,
   defaultTerminalArguments,
+  getAiProvider,
   getExecutableShell,
+  isAiProviderCommand,
+  isDefaultAiCommand,
 } from '../noteTerminalConfig';
 
 export function renderNoteTerminalSettings(contentEl: HTMLElement, manager: SettingsManager) {
+  let selected = getAiProvider(manager.settings['ai-provider']);
+  new Setting(contentEl)
+    .setName(t('AI provider'))
+    .setDesc(Platform.isWin ? t('Use the same AI provider in the editor and note terminal.') : '')
+    .addDropdown((dropdown) => {
+      for (const { id, name } of aiProviders) dropdown.addOption(id, name);
+      dropdown.selectEl.setAttribute('aria-label', t('AI provider'));
+      dropdown.setValue(selected.id).onChange((value: AiProvider) => {
+        selected = getAiProvider(value);
+        manager.applySettingsUpdate({ 'ai-provider': { $set: selected.id } });
+        refreshCommands?.();
+        renderConnection();
+      });
+    });
+
+  new Setting(contentEl)
+    .setName(t('Open the AI prompt with Ctrl+G'))
+    .setDesc(
+      t(
+        'Stream the selected AI provider’s response into the editor. Its CLI must be on Obsidian’s PATH.'
+      )
+    )
+    .addToggle((toggle) =>
+      toggle.setValue(manager.settings['editor-ai'] ?? true).onChange((enabled) => {
+        manager.applySettingsUpdate({ 'editor-ai': { $set: enabled } });
+      })
+    );
+
+  const controls = contentEl.createDiv();
+  let cancelTest: (() => void) | undefined;
+  manager.cleanupFns.push(() => cancelTest?.());
+  function renderConnection() {
+    cancelTest?.();
+    controls.empty();
+    const api = manager.settings['ai-connection'] === 'api';
+    new Setting(controls).setName(t('Editor connection')).addDropdown((d) =>
+      d
+        .addOption('cli', 'CLI')
+        .addOption('api', 'OpenAI-compatible API')
+        .setValue(api ? 'api' : 'cli')
+        .onChange((value: 'cli' | 'api') => {
+          manager.applySettingsUpdate({ 'ai-connection': { $set: value } });
+          renderConnection();
+        })
+    );
+    if (api) {
+      new Setting(controls).setName(t('Chat completions endpoint')).addText((input) =>
+        input
+          .setPlaceholder(defaultAiUrl)
+          .setValue(manager.settings['ai-api-url'] ?? '')
+          .onChange((value) =>
+            manager.applySettingsUpdate({ 'ai-api-url': { $set: value.trim() } })
+          )
+      );
+      new Setting(controls).setName(t('API key environment variable')).addText((input) =>
+        input
+          .setPlaceholder('OPENAI_API_KEY')
+          .setValue(manager.settings['ai-api-key-env'] ?? '')
+          .onChange((value) =>
+            manager.applySettingsUpdate({ 'ai-api-key-env': { $set: value.trim() } })
+          )
+      );
+    }
+    const key = aiProfileKey(manager.settings);
+    for (const field of ['model', 'effort'] as const) {
+      new Setting(controls)
+        .setName(t(field === 'model' ? 'Model' : 'Reasoning effort'))
+        .addText((input) =>
+          input
+            .setPlaceholder(
+              field === 'effort' ? 'low / medium / high' : api ? 'Model ID' : t('Provider default')
+            )
+            .setValue(manager.settings['ai-profiles']?.[key]?.[field] ?? '')
+            .onChange((value) => {
+              const profiles = manager.settings['ai-profiles'] ?? {};
+              manager.applySettingsUpdate({
+                'ai-profiles': {
+                  $set: {
+                    ...profiles,
+                    [key]: { ...profiles[key], [field]: value.trim() || undefined },
+                  },
+                },
+              });
+            })
+        );
+    }
+    new Setting(controls)
+      .setName(t('Test connection'))
+      .setDesc(t('Send a short prompt using these settings.'))
+      .addButton((button) =>
+        button.setButtonText(t('Test connection')).onClick(() => {
+          const adapter = manager.plugin.app.vault.adapter;
+          if (!(adapter instanceof FileSystemAdapter)) return;
+          button.setDisabled(true);
+          let textReceived = false;
+          let stop: () => void;
+          const timer = window.setTimeout(() => {
+            stop?.();
+            done(new Error(t('Connection timed out')));
+          }, 60000);
+          const done = (error?: Error) => {
+            window.clearTimeout(timer);
+            cancelTest = undefined;
+            button.setDisabled(false);
+            new Notice(
+              error?.message ||
+                t(textReceived ? 'Connection successful' : 'The AI returned no text.')
+            );
+          };
+          try {
+            stop = streamAi(
+              manager.settings,
+              adapter.getBasePath(),
+              'Reply with OK.',
+              (chunk) => {
+                if (chunk.trim()) textReceived = true;
+              },
+              done
+            );
+            cancelTest = () => {
+              window.clearTimeout(timer);
+              stop();
+              cancelTest = undefined;
+            };
+          } catch (error) {
+            done(error);
+          }
+        })
+      );
+  }
+  renderConnection();
+  const refreshCommands = Platform.isWin
+    ? renderTerminalLaunchSettings(contentEl, manager, () => selected)
+    : undefined;
+}
+
+function renderTerminalLaunchSettings(
+  contentEl: HTMLElement,
+  manager: SettingsManager,
+  getSelectedProvider: () => ReturnType<typeof getAiProvider>
+) {
   let shellControl: DropdownComponent;
   const terminalSetting = new Setting(contentEl)
     .setName(t('Terminal launch'))
@@ -116,7 +262,7 @@ export function renderNoteTerminalSettings(contentEl: HTMLElement, manager: Sett
     });
 
   const rows = contentEl.createDiv();
-  let commands = manager.settings['note-terminal-commands'] ?? defaultNoteTerminalCommands;
+  let commands = manager.settings['note-terminal-commands'] ?? [];
   const saveCommands = (next: typeof commands) => {
     commands = next;
     manager.applySettingsUpdate({ 'note-terminal-commands': { $set: next } });
@@ -124,9 +270,14 @@ export function renderNoteTerminalSettings(contentEl: HTMLElement, manager: Sett
 
   function renderCommands() {
     rows.empty();
-    commands.forEach((entry, index) => {
+    const selected = getSelectedProvider();
+    const visibleCommands = commands.filter(
+      (entry) =>
+        !isDefaultAiCommand(entry) && (entry.id === selected.id || !isAiProviderCommand(entry.id))
+    );
+    visibleCommands.forEach((entry) => {
       const update = (key: 'name' | 'command', value: string) => {
-        saveCommands(commands.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
+        saveCommands(commands.map((row) => (row.id === entry.id ? { ...row, [key]: value } : row)));
       };
       const row = new Setting(rows);
       row
@@ -143,18 +294,21 @@ export function renderNoteTerminalSettings(contentEl: HTMLElement, manager: Sett
             .setValue(entry.command)
             .onChange((value) => update('command', value));
           command.inputEl.setAttribute('aria-label', t('Shell command'));
-        })
-        .addExtraButton((button) => {
+        });
+      if (!isAiProviderCommand(entry.id)) {
+        row.addExtraButton((button) => {
           button
             .setIcon('trash-2')
             .setTooltip(t('Remove command'))
             .onClick(() => {
-              saveCommands(commands.filter((_, i) => i !== index));
+              saveCommands(commands.filter(({ id }) => id !== entry.id));
               renderCommands();
             });
         });
+      }
     });
   }
 
   renderCommands();
+  return renderCommands;
 }

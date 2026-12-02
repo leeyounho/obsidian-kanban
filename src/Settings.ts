@@ -34,7 +34,7 @@ import {
 import { getParentWindow } from './dnd/util/getWindow';
 import { t } from './lang/helpers';
 import KanbanPlugin from './main';
-import type { NoteTerminalCommand } from './noteTerminalConfig';
+import type { AiProvider, NoteTerminalCommand } from './noteTerminalConfig';
 import { frontmatterKey } from './parsers/common';
 import {
   createSearchSelect,
@@ -107,6 +107,12 @@ export interface KanbanSettings {
   'time-trigger'?: string;
   'flash-taskbar'?: boolean;
   'pin-explorer-notes'?: boolean;
+  'editor-ai'?: boolean;
+  'ai-provider'?: AiProvider;
+  'ai-connection'?: 'cli' | 'api';
+  'ai-profiles'?: Record<string, { model?: string; effort?: string }>;
+  'ai-api-url'?: string;
+  'ai-api-key-env'?: string;
   'note-terminal-shell'?: 'powershell' | 'cmd';
   'note-terminal-executable'?: string;
   'note-terminal-arguments'?: string;
@@ -232,6 +238,8 @@ export class SettingsManager {
         ),
       });
     }
+
+    this.renderCustomSettings(contentEl, local);
 
     new Setting(contentEl)
       .setName(t('Display card checkbox'))
@@ -1516,7 +1524,9 @@ export class SettingsManager {
             });
         });
     });
+  }
 
+  private renderCustomSettings(contentEl: HTMLElement, local: boolean) {
     contentEl.createEl('h4', { text: t('Custom settings') });
 
     const addCustomSettingsGroup = (title: string) => {
@@ -1580,6 +1590,7 @@ export class SettingsManager {
             .addOption('circle', t('Half-filled circle'))
             .addOption('check', t('Green check'))
             .addOption('cross', t('Red X'))
+            .addOption('braille', t('Braille ASCII spinner'))
             .setValue(this.settings[key] ?? inherited())
             .onChange((value: NonNullable<KanbanSettings[typeof key]>) => {
               this.applySettingsUpdate({ [key]: { $set: value } });
@@ -1636,7 +1647,7 @@ export class SettingsManager {
         );
     }
 
-    if (windowsGlobal) {
+    if (!local && Platform.isDesktopApp) {
       renderNoteTerminalSettings(addCustomSettingsGroup(t('Note terminal')), this);
     }
   }

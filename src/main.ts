@@ -1,4 +1,5 @@
 import { around } from 'monkey-around';
+import type { Extension } from '@codemirror/state';
 import {
   MarkdownView,
   Notice,
@@ -16,6 +17,7 @@ import { createApp } from './DragDropApp';
 import { KanbanView, kanbanIcon, kanbanViewType } from './KanbanView';
 import { KanbanSettings, KanbanSettingsTab } from './Settings';
 import { StateManager } from './StateManager';
+import { createAiEditorExtension } from './components/Editor/aiPrompt';
 import { DateSuggest, TimeSuggest } from './components/Editor/suggest';
 import { getParentWindow } from './dnd/util/getWindow';
 import { registerExplorerPins } from './explorerPins';
@@ -172,6 +174,7 @@ export default class KanbanPlugin extends Plugin {
   }
 
   MarkdownEditor: any;
+  aiEditorExtension: Extension = [];
 
   async onload() {
     await this.loadSettings();
@@ -179,6 +182,10 @@ export default class KanbanPlugin extends Plugin {
     this.updateCardAlarm();
 
     this.MarkdownEditor = getEditorClass(this.app);
+    if (Platform.isDesktopApp) {
+      this.aiEditorExtension = createAiEditorExtension(this);
+      this.registerEditorExtension(this.aiEditorExtension);
+    }
 
     this.registerEditorSuggest(new TimeSuggest(this.app, this));
     this.registerEditorSuggest(new DateSuggest(this.app, this));
