@@ -111,28 +111,55 @@ export default class KanbanPlugin extends Plugin {
       flashing = false;
     };
     let lastCheck = Date.now();
+    let notice: Notice | undefined;
+    let pending = new Map<string, string>();
     const timer = window.setInterval(() => {
+      if (notice && !notice.noticeEl.isConnected) {
+        notice = undefined;
+        pending.clear();
+        stopFlashing();
+      }
       const now = Date.now();
       const since = lastCheck;
       lastCheck = now;
-      const dueCards: string[] = [];
+      const active = new Map<string, string>();
+      let newlyDue = false;
       for (const manager of this.stateManagers.values()) {
         for (const lane of manager.state?.children ?? []) {
-          for (const { data } of lane.children) {
+          for (const { id, data } of lane.children) {
             const { date, time } = data.metadata;
             const scheduled = time?.valueOf();
             const complete = data.checked && data.checkChar === getTaskStatusDone();
-            if (!complete && date && scheduled > since && scheduled <= now) {
-              const title = data.titleSearchRaw.trim() || data.titleRaw;
-              dueCards.push(`${manager.file.basename} › ${lane.data.title} · ${time.format(manager.getSetting('time-format'))}\n${title}`);
-            }
+            if (complete || !date || !time || scheduled > now) continue;
+            const due = scheduled > since;
+            if (!due && !pending.size) continue;
+            const key = JSON.stringify([manager.file.path, id, scheduled]);
+            if (!due && !pending.has(key)) continue;
+            const title = data.titleSearchRaw.trim() || data.titleRaw;
+            active.set(
+              key,
+              `${manager.file.basename} › ${lane.data.title} · ${time.format(manager.getSetting('time-format'))}\n${title}`
+            );
+            newlyDue ||= due;
           }
         }
       }
-      if (dueCards.length === 0) return;
-
-      new Notice([t('Scheduled card alarm'), ...dueCards].join('\n\n'), 0);
-      if (frame && !frame.isDestroyed() && !frame.isFocused()) {
+      if (active.size) {
+        const message = [t('Scheduled card alarm'), ...active.values()].join('\n\n');
+        if (!notice) notice = new Notice(message, 0);
+        else if (
+          active.size !== pending.size ||
+          [...active].some(([key, text]) => pending.get(key) !== text)
+        ) {
+          notice.setMessage(message);
+        }
+      } else if (notice) {
+        notice.hide();
+        notice = undefined;
+        stopFlashing();
+      }
+      pending = active;
+      if (newlyDue && frame && !frame.isDestroyed() && !frame.isFocused()) {
         frame.flashFrame(true);
         flashing = true;
       }
@@ -140,6 +167,7 @@ export default class KanbanPlugin extends Plugin {
     window.addEventListener('focus', stopFlashing);
     this.stopCardAlarm = () => {
       window.clearInterval(timer);
+      notice?.hide();
       window.removeEventListener('focus', stopFlashing);
       stopFlashing();
     };

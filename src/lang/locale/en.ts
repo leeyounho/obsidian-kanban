@@ -303,9 +303,19 @@ const en = {
   'Sort by tags': 'Sort by tags',
   'Sort by': 'Sort by',
 
-  'Open the AI prompt with Ctrl+G': 'Open the AI prompt with Ctrl+G',
+  'Editor AI shortcuts': 'Editor AI shortcuts',
+  'System prompt': 'System prompt',
+  'Rules': 'Rules',
+  'Skills': 'Skills',
+  'Instructions sent with every editor AI request.': 'Instructions sent with every editor AI request.',
+  'Enter one vault-relative Markdown file path per line.': 'Enter one vault-relative Markdown file path per line.',
+  'Instruction Markdown file not found in the vault.': 'Instruction Markdown file not found in the vault.',
+  'Follow-up history limit': 'Follow-up history limit',
+  'Maximum number of previous question-and-answer pairs sent with a follow-up.':
+    'Maximum number of previous question-and-answer pairs sent with a follow-up.',
   'Editor AI prompt': 'Editor AI prompt',
-  'Insert the AI response at the cursor.': 'Insert the AI response at the cursor.',
+  'Use Ctrl+G for a new question and Ctrl+Shift+G to continue. Responses are inserted at the cursor.':
+    'Use Ctrl+G for a new question and Ctrl+Shift+G to continue. Responses are inserted at the cursor.',
   'Send prompts to the API endpoint below.': 'Send prompts to the API endpoint below.',
   'AI provider': 'AI provider',
   'Editor connection': 'Editor connection',
@@ -332,6 +342,11 @@ const en = {
   'Connection successful': 'Connection successful',
   'AI prompt': 'AI prompt',
   'Enter an AI prompt…': 'Enter an AI prompt…',
+  'Ask a follow-up…': 'Ask a follow-up…',
+  'There is no previous AI answer in this editor. Start with Ctrl+G.':
+    'There is no previous AI answer in this editor. Start with Ctrl+G.',
+  'Attach text with @note or @selection.': 'Attach text with @note or @selection.',
+  'Select text in the editor before using @selection.': 'Select text in the editor before using @selection.',
   'Generating…': 'Generating…',
   'The AI returned no text.': 'The AI returned no text.',
   // components/helpers/renderMarkdown.ts

@@ -1,3 +1,5 @@
+import { TFile, type Vault, normalizePath } from 'obsidian';
+
 import type { KanbanSettings } from './Settings';
 import { t } from './lang/helpers';
 
@@ -5,6 +7,38 @@ export const defaultAiKeyEnv = 'OPENAI_API_KEY';
 export const defaultAiUrl = 'https://api.openai.com/v1/chat/completions';
 
 export const defaultOllamaUrl = 'http://localhost:11434/api/chat';
+
+export function getAiHistoryTurns(settings: KanbanSettings) {
+  const turns = settings['ai-history-turns'];
+  return typeof turns === 'number' && Number.isSafeInteger(turns) && turns > 0 ? turns : 5;
+}
+
+export async function getAiSystemPrompt(vault: Vault, settings: KanbanSettings) {
+  const sections = await Promise.all(
+    [
+      ['Rules', settings['ai-rule-paths']],
+      ['Skills', settings['ai-skill-paths']],
+    ].map(async ([title, paths]) => {
+      const files = (paths ?? '')
+        .split(/\r?\n/)
+        .map((path) => path.trim())
+        .filter(Boolean);
+      const contents = await Promise.all(
+        files.map(async (path) => {
+          const file = vault.getAbstractFileByPath(normalizePath(path));
+          if (!(file instanceof TFile) || file.extension.toLowerCase() !== 'md') {
+            throw new Error(`${t('Instruction Markdown file not found in the vault.')} ${path}`);
+          }
+          const content = (await vault.read(file)).trim();
+          return content ? `### ${file.path}\n\n${content}` : '';
+        })
+      );
+      const content = contents.filter(Boolean).join('\n\n');
+      return content ? `## ${title}\n\n${content}` : '';
+    })
+  );
+  return [settings['ai-system-prompt']?.trim(), ...sections].filter(Boolean).join('\n\n');
+}
 
 export function aiProfileKey(settings: KanbanSettings) {
   return settings['ai-connection'] === 'ollama' ? 'ollama' : 'api';
@@ -120,11 +154,20 @@ export function listApiModels(settings: KanbanSettings, signal: AbortSignal): Pr
   });
 }
 
+export interface AiMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export function streamAi(
   settings: KanbanSettings,
   prompt: string,
   onText: (text: string) => void,
-  onDone: (error?: Error) => void
+  onDone: (error?: Error) => void,
+  {
+    history = [],
+    systemPrompt = '',
+  }: { history?: readonly AiMessage[]; systemPrompt?: string } = {}
 ) {
   const { model, effort } = settings['ai-profiles']?.[aiProfileKey(settings)] ?? {};
   if (!model) throw new Error('API model required');
@@ -191,7 +234,11 @@ export function streamAi(
       model,
       stream: true,
       reasoning_effort: ollama ? undefined : effort || undefined,
-      messages: [{ role: 'user', content: prompt }],
+      messages: [
+        ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
+        ...history,
+        { role: 'user', content: prompt },
+      ],
     })
   );
   return () => {

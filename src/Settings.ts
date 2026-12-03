@@ -107,6 +107,10 @@ export interface KanbanSettings {
   'flash-taskbar'?: boolean;
   'pin-explorer-notes'?: boolean;
   'editor-ai'?: boolean;
+  'ai-history-turns'?: number;
+  'ai-system-prompt'?: string;
+  'ai-skill-paths'?: string;
+  'ai-rule-paths'?: string;
   'ai-connection'?: 'api' | 'ollama';
   'ai-profiles'?: Record<string, { model?: string; effort?: string }>;
   'ai-ollama-url'?: string;

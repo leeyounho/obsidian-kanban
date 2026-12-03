@@ -18,7 +18,7 @@ Follow the Prettier configuration. Use two spaces, LF line endings, single quote
 ## Testing
 
 The repository has no automated test suite or coverage target. Run the type check and production build, then verify the affected workflow in an Obsidian test vault. For changes to persisted boards or settings, reopen a board and check that existing data and overrides still work. For Windows-specific features, verify them on Windows.
-
+ 
 ## Commits and Pull Requests
 
 Use short, imperative commit subjects, such as `Add per-card background colors`. In pull requests, describe the change, provide reproduction or verification steps, and link related issues when available. Include screenshots or a short recording for visible UI changes.

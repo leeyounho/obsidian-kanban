@@ -7,6 +7,7 @@ import {
   defaultAiKeyEnv,
   defaultAiUrl,
   defaultOllamaUrl,
+  getAiHistoryTurns,
   listApiModels,
   streamAi,
 } from '../editorAiConnection';
@@ -15,16 +16,72 @@ import { t } from '../lang/helpers';
 export function renderEditorAiSettings(contentEl: HTMLElement, manager: SettingsManager) {
   contentEl.addClass('kanban-plugin__editor-ai-settings');
   new Setting(contentEl)
-    .setName(t('Open the AI prompt with Ctrl+G'))
-    .setDesc(t('Insert the AI response at the cursor.'))
+    .setName(t('Editor AI shortcuts'))
+    .setDesc(
+      t(
+        'Use Ctrl+G for a new question and Ctrl+Shift+G to continue. Responses are inserted at the cursor.'
+      )
+    )
     .addToggle((toggle) =>
       toggle.setValue(manager.settings['editor-ai'] ?? true).onChange((enabled) => {
         manager.applySettingsUpdate({ 'editor-ai': { $set: enabled } });
       })
     );
 
+  const historyLabel = t('Follow-up history limit');
+  new Setting(contentEl)
+    .setName(historyLabel)
+    .setDesc(t('Maximum number of previous question-and-answer pairs sent with a follow-up.'))
+    .addText((input) => {
+      input.inputEl.type = 'number';
+      input.inputEl.min = '1';
+      input.inputEl.step = '1';
+      input.inputEl.setAttribute('aria-label', historyLabel);
+      input.setValue(String(getAiHistoryTurns(manager.settings))).onChange(() => {
+        const turns = input.inputEl.valueAsNumber;
+        if (Number.isSafeInteger(turns) && turns > 0) {
+          manager.applySettingsUpdate({ 'ai-history-turns': { $set: turns } });
+        }
+      });
+      input.inputEl.addEventListener('blur', () => {
+        input.setValue(String(getAiHistoryTurns(manager.settings)));
+      });
+    });
+
+  for (const [key, title, description, rows, placeholder] of [
+    ['ai-system-prompt', 'System prompt', 'Instructions sent with every editor AI request.', 5, ''],
+    [
+      'ai-rule-paths',
+      'Rules',
+      'Enter one vault-relative Markdown file path per line.',
+      3,
+      'AI/RULES.md',
+    ],
+    [
+      'ai-skill-paths',
+      'Skills',
+      'Enter one vault-relative Markdown file path per line.',
+      3,
+      'AI/skills/writing/SKILL.md',
+    ],
+  ] as const) {
+    const label = t(title);
+    new Setting(contentEl)
+      .setName(label)
+      .setDesc(t(description))
+      .addTextArea((input) => {
+        input.inputEl.rows = rows;
+        input.inputEl.setAttribute('aria-label', label);
+        input
+          .setPlaceholder(placeholder)
+          .setValue(manager.settings[key] ?? '')
+          .onChange((value) => {
+            manager.applySettingsUpdate({ [key]: { $set: value } });
+          });
+      });
+  }
+
   const controls = contentEl.createDiv();
-  let models: ApiModel[] = [];
   let cancelTest: (() => void) | undefined;
   manager.cleanupFns.push(() => cancelTest?.());
   function renderConnection() {
@@ -34,6 +91,8 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
     const ollama = key === 'ollama';
     const urlKey = ollama ? 'ai-ollama-url' : 'ai-api-url';
     const envKey = ollama ? 'ai-ollama-key-env' : 'ai-api-key-env';
+    let models: ApiModel[] = [];
+    let connectionVerified = false;
     const connection = new Setting(controls)
       .setName(t('Editor connection'))
       .setDesc(t('Send prompts to the API endpoint below.'))
@@ -44,7 +103,6 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
           .setValue(key)
           .onChange((value: 'ollama' | 'api') => {
             manager.applySettingsUpdate({ 'ai-connection': { $set: value } });
-            models = [];
             renderConnection();
           })
       );
@@ -93,16 +151,24 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
       });
 
     const lists = new Map<'model' | 'effort', DropdownComponent>();
-    let effortSetting: Setting;
+    const modelSetting = new Setting(controls)
+      .setClass('kanban-plugin__editor-ai-models')
+      .setName(t('Model'));
     function resetSuggestions() {
       cancelTest?.();
       models = [];
+      connectionVerified = false;
       refreshSuggestions();
     }
     function refreshSuggestions() {
       let profile = manager.settings['ai-profiles']?.[key];
       const efforts = models.find((model) => model.id === profile?.model)?.efforts ?? [];
-      if (profile?.effort && efforts.length && !efforts.includes(profile.effort)) {
+      if (
+        connectionVerified &&
+        profile?.effort &&
+        efforts.length &&
+        !efforts.includes(profile.effort)
+      ) {
         profile = { ...profile, effort: undefined };
         manager.applySettingsUpdate({
           'ai-profiles': { $set: { ...manager.settings['ai-profiles'], [key]: profile } },
@@ -111,7 +177,9 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
       for (const [field, list] of lists) {
         list.selectEl.empty();
         const isModel = field === 'model';
-        const placeholder = models.length ? 'Choose from list' : 'Test connection to load models';
+        const placeholder = connectionVerified
+          ? 'Choose from list'
+          : 'Test connection to load models';
         list.addOption('', t(isModel ? placeholder : 'Model default'));
         list.selectEl.options[0].disabled = isModel;
         const choices =
@@ -124,20 +192,22 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
         const current = profile?.[field] ?? '';
         if (current) options.add(current);
         for (const value of options) list.addOption(value, value);
-        list.setValue(current).setDisabled(isModel && !options.size);
+        list.setValue(current).setDisabled(!connectionVerified);
+        if (!isModel) {
+          list.selectEl.title = t(
+            efforts.length
+              ? 'Values reported by the selected model.'
+              : 'Common reasoning effort levels.'
+          );
+        }
       }
-      effortSetting?.setDesc(
-        efforts.length
-          ? t('Values reported by the selected model.')
-          : t('Common reasoning effort levels.')
-      );
+      modelSetting.setDesc(connectionVerified ? '' : t('Test connection to load models'));
     }
     for (const field of ['model', 'effort'] as const) {
       if (ollama && field === 'effort') continue;
-      const setting = new Setting(controls);
-      if (field === 'effort') effortSetting = setting;
       const label = t(field === 'model' ? 'Model' : 'Reasoning effort');
-      setting.setName(label).addDropdown((dropdown) => {
+      if (field === 'effort') modelSetting.controlEl.createSpan({ text: label });
+      modelSetting.addDropdown((dropdown) => {
         lists.set(field, dropdown);
         dropdown.selectEl.setAttribute('aria-label', label);
         dropdown.onChange((value) => {
@@ -157,6 +227,7 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
         .setButtonText(t('Test connection'))
         .setTooltip(t('Send a short prompt using these settings.'))
         .onClick(async () => {
+          resetSuggestions();
           button.setDisabled(true);
           let textReceived = false;
           let stop: (() => void) | undefined;
@@ -177,6 +248,8 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
             if (controller.signal.aborted) return;
             window.clearTimeout(timer);
             cancelTest = undefined;
+            connectionVerified = !error && textReceived;
+            refreshSuggestions();
             button.setDisabled(false);
             new Notice(
               error?.message ||
@@ -184,29 +257,33 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
             );
           };
           try {
+            const settings = manager.settings;
+            const profiles = settings['ai-profiles'];
+            const savedModel = profiles?.[key]?.model;
             try {
-              const result = await listApiModels(manager.settings, controller.signal);
+              const result = await listApiModels(settings, controller.signal);
               if (controller.signal.aborted) return;
               models = result;
-              refreshSuggestions();
-              if (!models.length)
-                new Notice(t('No models available from this endpoint.'));
             } catch (error) {
               if (controller.signal.aborted) return;
-              models = [];
-              refreshSuggestions();
-              new Notice(
-                t('No models available from this endpoint.') + '\n' + error.message
-              );
+              const message = t('No models available from this endpoint.') + '\n' + error.message;
+              if (!savedModel) {
+                done(new Error(message));
+                return;
+              }
+              new Notice(message);
             }
-            if (!manager.settings['ai-profiles']?.[key]?.model) {
-              cancel();
-              if (models.length)
-                new Notice(t('Models loaded. Select a model and test again to verify chat.'));
+            const model =
+              models.find((candidate) => candidate.id === savedModel)?.id ??
+              models[0]?.id ??
+              savedModel;
+            if (!model) {
+              done(new Error(t('No models available from this endpoint.')));
               return;
             }
+            // Test chat with a model's default effort before enabling the selectors.
             stop = streamAi(
-              manager.settings,
+              { ...settings, 'ai-profiles': { ...profiles, [key]: { model } } },
               'Reply with OK.',
               (chunk) => {
                 if (chunk.trim()) textReceived = true;

@@ -50,6 +50,10 @@ const localeMap: { [k: string]: Partial<Lang> } = {
   zh: zhCN,
 };
 
+export const archiveHeadings = new Set(
+  Object.values(localeMap).map((locale) => locale.Archive || en.Archive)
+);
+
 const lang = window.localStorage.getItem('language');
 const locale = localeMap[lang || 'en'];
 

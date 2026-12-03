@@ -18,7 +18,7 @@ import {
 } from 'src/components/types';
 import { laneTitleWithMaxItems } from 'src/helpers';
 import { defaultSort } from 'src/helpers/util';
-import { t } from 'src/lang/helpers';
+import { archiveHeadings, t } from 'src/lang/helpers';
 import { visit } from 'unist-util-visit';
 
 import { archiveString, completeString, settingsToCodeblock } from '../common';
@@ -273,7 +273,7 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
 }
 
 function isArchiveLane(child: Content, children: Content[], currentIndex: number) {
-  if (child.type !== 'heading' || toString(child, { includeImageAlt: false }) !== t('Archive')) {
+  if (child.type !== 'heading' || !archiveHeadings.has(toString(child, { includeImageAlt: false }))) {
     return false;
   }
 
@@ -318,7 +318,8 @@ export function astToUnhydratedBoard(
         return true;
       });
 
-      if (isArchive && list) {
+      if (isArchive) {
+        if (!list) return;
         archive.push(
           ...(list as List).children.map((listItem) => {
             return {

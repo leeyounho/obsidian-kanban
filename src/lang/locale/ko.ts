@@ -247,9 +247,19 @@ const lang: Partial<Lang> = {
   'Sort by card text': '내용으로 정렬',
   'Sort by date': '날짜순으로 정렬',
 
-  'Open the AI prompt with Ctrl+G': 'Ctrl+G로 AI 프롬프트 열기',
+  'Editor AI shortcuts': '편집기 AI 단축키',
+  'System prompt': '시스템 프롬프트',
+  'Rules': '규칙',
+  'Skills': '스킬',
+  'Instructions sent with every editor AI request.': '편집기 AI에 요청할 때마다 보내는 지시입니다.',
+  'Enter one vault-relative Markdown file path per line.': '볼트 기준 Markdown 파일 경로를 한 줄에 하나씩 입력하세요.',
+  'Instruction Markdown file not found in the vault.': '볼트에서 지침 Markdown 파일을 찾을 수 없습니다.',
+  'Follow-up history limit': '후속 질문에 포함할 대화 수',
+  'Maximum number of previous question-and-answer pairs sent with a follow-up.':
+    '이어서 질문할 때 보내는 이전 질문·답변 쌍의 최대 개수입니다.',
   'Editor AI prompt': '편집기 AI 프롬프트',
-  'Insert the AI response at the cursor.': 'AI 응답을 편집기의 커서 위치에 삽입합니다.',
+  'Use Ctrl+G for a new question and Ctrl+Shift+G to continue. Responses are inserted at the cursor.':
+    'Ctrl+G로 새 질문을, Ctrl+Shift+G로 이어서 질문할 수 있습니다. 응답은 커서 위치에 삽입됩니다.',
   'Send prompts to the API endpoint below.': '아래 API 주소로 프롬프트를 전송합니다.',
   'AI provider': 'AI 도구',
   'Editor connection': '편집기 연결 방식',
@@ -276,6 +286,11 @@ const lang: Partial<Lang> = {
   'Connection successful': '연결에 성공했습니다.',
   'AI prompt': 'AI 프롬프트',
   'Enter an AI prompt…': 'AI 프롬프트 입력…',
+  'Ask a follow-up…': '이어서 질문…',
+  'There is no previous AI answer in this editor. Start with Ctrl+G.':
+    '이 편집기에 이전 AI 답변이 없습니다. Ctrl+G로 새 질문을 시작하세요.',
+  'Attach text with @note or @selection.': '@note로 노트를, @selection으로 선택 영역을 첨부합니다.',
+  'Select text in the editor before using @selection.': '@selection을 사용하려면 편집기에서 텍스트를 선택하세요.',
   'Generating…': '생성 중…',
   'The AI returned no text.': 'AI가 텍스트를 반환하지 않았습니다.',
   // components/helpers/renderMarkdown.ts
