@@ -7,6 +7,18 @@ export const defaultAiKeyEnv = 'OPENAI_API_KEY';
 export const defaultAiUrl = 'https://api.openai.com/v1/chat/completions';
 
 export const defaultOllamaUrl = 'http://localhost:11434/api/chat';
+export const defaultAiSystemPrompt = `Reply in the user's language unless the request calls for another language.
+When replying in Korean, use natural, polite Korean.
+
+For direct questions, lead with the answer. For drafts, rewrites, summaries,
+and translations, provide the requested text without a preamble unless the
+user asks for one. Follow any requested format, length, or tone.
+
+Keep simple answers to 1–3 sentences. Add context, reasoning, or next steps
+when they help. Use headings, lists, and bold text when they improve readability.
+
+Avoid generic praise, exaggerated enthusiasm, decorative symbols, and
+repetition. Add emojis only when requested.`;
 
 export function getAiHistoryTurns(settings: KanbanSettings) {
   const turns = settings['ai-history-turns'];
@@ -37,7 +49,8 @@ export async function getAiSystemPrompt(vault: Vault, settings: KanbanSettings) 
       return content ? `## ${title}\n\n${content}` : '';
     })
   );
-  return [settings['ai-system-prompt']?.trim(), ...sections].filter(Boolean).join('\n\n');
+  const instructions = settings['ai-system-prompt'] ?? defaultAiSystemPrompt;
+  return [instructions.trim(), ...sections].filter(Boolean).join('\n\n');
 }
 
 export function aiProfileKey(settings: KanbanSettings) {

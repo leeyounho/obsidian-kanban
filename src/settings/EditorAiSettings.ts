@@ -5,6 +5,7 @@ import {
   ApiModel,
   aiProfileKey,
   defaultAiKeyEnv,
+  defaultAiSystemPrompt,
   defaultAiUrl,
   defaultOllamaUrl,
   getAiHistoryTurns,
@@ -66,6 +67,8 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
     ],
   ] as const) {
     const label = t(title);
+    const initialValue =
+      manager.settings[key] ?? (key === 'ai-system-prompt' ? defaultAiSystemPrompt : '');
     new Setting(contentEl)
       .setName(label)
       .setDesc(t(description))
@@ -74,7 +77,7 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
         input.inputEl.setAttribute('aria-label', label);
         input
           .setPlaceholder(placeholder)
-          .setValue(manager.settings[key] ?? '')
+          .setValue(initialValue)
           .onChange((value) => {
             manager.applySettingsUpdate({ [key]: { $set: value } });
           });

@@ -289,7 +289,8 @@ const lang: Partial<Lang> = {
   'Ask a follow-up…': '이어서 질문…',
   'There is no previous AI answer in this editor. Start with Ctrl+G.':
     '이 편집기에 이전 AI 답변이 없습니다. Ctrl+G로 새 질문을 시작하세요.',
-  'Attach text with @note or @selection.': '@note로 노트를, @selection으로 선택 영역을 첨부합니다.',
+  'Start with @note to attach the full note.': '@note로 시작하면 노트 전체를 첨부합니다.',
+  'Selected text will be attached.': '선택 영역이 첨부됩니다.',
   'Select text in the editor before using @selection.': '@selection을 사용하려면 편집기에서 텍스트를 선택하세요.',
   'Generating…': '생성 중…',
   'The AI returned no text.': 'AI가 텍스트를 반환하지 않았습니다.',

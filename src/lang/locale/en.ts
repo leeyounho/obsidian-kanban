@@ -345,7 +345,8 @@ const en = {
   'Ask a follow-up…': 'Ask a follow-up…',
   'There is no previous AI answer in this editor. Start with Ctrl+G.':
     'There is no previous AI answer in this editor. Start with Ctrl+G.',
-  'Attach text with @note or @selection.': 'Attach text with @note or @selection.',
+  'Start with @note to attach the full note.': 'Start with @note to attach the full note.',
+  'Selected text will be attached.': 'Selected text will be attached.',
   'Select text in the editor before using @selection.': 'Select text in the editor before using @selection.',
   'Generating…': 'Generating…',
   'The AI returned no text.': 'The AI returned no text.',

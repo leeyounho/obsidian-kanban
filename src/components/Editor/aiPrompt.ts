@@ -27,6 +27,13 @@ function getFile(state: EditorState) {
   return state.field(stateManagerField, false)?.file ?? state.field(editorInfoField, false)?.file;
 }
 
+function getSelectedText(state: EditorState) {
+  return state.selection.ranges
+    .filter((range) => !range.empty)
+    .map(({ from, to }) => state.sliceDoc(from, to))
+    .join('\n\n');
+}
+
 function conversationConnection(settings: KanbanSettings) {
   const key = aiProfileKey(settings);
   return JSON.stringify([
@@ -100,6 +107,7 @@ class AiPrompt {
   private cancel?: () => void;
   private releaseScope?: () => void;
   private followUp = false;
+  private selectedText = '';
   private conversation?: { file: TFile; connection: string; messages: AiMessage[] };
 
   constructor(private view: EditorView) {
@@ -142,11 +150,17 @@ class AiPrompt {
     this.releaseScope = undefined;
   }
 
-  private setPromptMode(input: HTMLTextAreaElement, followUp: boolean) {
+  private setPromptMode(form: HTMLFormElement, followUp: boolean) {
     this.followUp = followUp;
+    this.selectedText = getSelectedText(this.view.state);
+    const input = form.querySelector('textarea');
+    const selectionHint = form.querySelector('small');
+    if (!input || !selectionHint) return;
     const hint = t(followUp ? 'Ask a follow-up…' : 'Enter an AI prompt…');
-    input.placeholder = `${hint}\n${t('Attach text with @note or @selection.')}`;
+    input.placeholder = `${hint}\n${t('Start with @note to attach the full note.')}`;
     input.setAttribute('aria-label', followUp ? t('Ask a follow-up…') : t('AI prompt'));
+    selectionHint.hidden = !this.selectedText;
+    return input;
   }
 
   private open(plugin: KanbanPlugin, followUp: boolean) {
@@ -162,11 +176,7 @@ class AiPrompt {
       return true;
     }
     if (this.form) {
-      const input = this.form.querySelector('textarea');
-      if (input) {
-        this.setPromptMode(input, followUp);
-        input.focus();
-      }
+      this.setPromptMode(this.form, followUp)?.focus();
       return true;
     }
 
@@ -176,7 +186,8 @@ class AiPrompt {
     form.addEventListener('focusin', this.onFocusIn);
     form.addEventListener('focusout', this.onFocusOut);
     const input = form.createEl('textarea', { attr: { rows: '2' } });
-    this.setPromptMode(input, followUp);
+    form.createEl('small', { text: t('Selected text will be attached.') });
+    this.setPromptMode(form, followUp);
     const createPrompt: Tooltip['create'] = () => ({
       dom: form,
       offset: { x: 0, y: 6 },
@@ -204,15 +215,10 @@ class AiPrompt {
       if (!prompt || !session?.createPrompt || session.file !== getFile(state) || this.cancel)
         return;
       let request = prompt;
-      if (attachment) {
-        const [, kind] = attachment;
+      const kind = attachment?.[1] ?? (this.selectedText ? 'selection' : undefined);
+      if (kind) {
         const note = kind === 'note';
-        const reference = note
-          ? state.doc.toString()
-          : state.selection.ranges
-              .filter((range) => !range.empty)
-              .map(({ from, to }) => state.sliceDoc(from, to))
-              .join('\n\n');
+        const reference = note ? state.doc.toString() : this.selectedText || getSelectedText(state);
         if (!note && !reference) {
           new Notice(t('Select text in the editor before using @selection.'));
           return;
@@ -331,6 +337,7 @@ class AiPrompt {
     this.cancel?.();
     this.cancel = undefined;
     this.form = undefined;
+    this.selectedText = '';
   }
 
   closeAndFocus() {

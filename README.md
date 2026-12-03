@@ -17,3 +17,12 @@ In a Markdown note or Kanban card, press **Ctrl+G** to open the prompt at the cu
 Download the plugin files from [GitHub Releases](https://github.com/leeyounho/obsidian-kanban/releases). On Windows, extract `Kanban-local-windows.zip` and run `Install-Kanban.cmd`. To install manually, copy `main.js`, `manifest.json`, and `styles.css` into `.obsidian/plugins/obsidian-custom-kanban/` in your vault, then enable **Custom Kanban** in Obsidian's Community plugins settings.
 
 For help using Kanban boards, see the [original Kanban documentation](https://publish.obsidian.md/kanban/).
+
+## Update Kanban-local-windows.zip
+```
+npm run build
+if ($LASTEXITCODE -ne 0) { throw '빌드 실패' }
+
+$files = @('Install-Kanban.cmd', 'Install-Kanban.ps1', 'main.js', 'manifest.json', 'styles.css')
+Compress-Archive -LiteralPath $files -DestinationPath 'Kanban-local-windows.zip' -Force
+```
