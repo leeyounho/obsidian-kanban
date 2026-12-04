@@ -1279,16 +1279,56 @@ button.kanban-plugin__cancel-action-button {
   flex-shrink: 0;
 }
 
-.kanban-plugin__editor-ai-settings .setting-item-control {
-  flex-wrap: wrap;
-}
+.kanban-plugin__custom-settings {
+  > section + section {
+    margin-block-start: var(--size-4-6);
+  }
 
-.kanban-plugin__editor-ai-settings .kanban-plugin__editor-ai-models .setting-item-control {
-  flex-wrap: nowrap;
-  min-width: 0;
+  > section > h5 {
+    margin-block: 0 var(--size-4-2);
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+  }
 
-  > .dropdown {
+  .setting-item {
+    gap: var(--size-4-2) var(--size-4-4);
+  }
+
+  .setting-item-info {
+    flex: 1 1 12em;
+    width: auto;
+    max-width: none;
     min-width: 0;
+    margin-inline-end: 0;
+  }
+
+  .setting-item-control {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline-start: auto;
+  }
+
+  .dropdown {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .kanban-plugin__wide-setting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    .setting-item-control,
+    input,
+    textarea {
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    textarea {
+      resize: vertical;
+    }
   }
 }
 
@@ -1352,6 +1392,39 @@ button.kanban-plugin__cancel-action-button {
 .kanban-plugin__board-settings-modal .choices__placeholder {
   opacity: 1;
   color: var(--text-muted);
+}
+
+.kanban-plugin__alarm-timing {
+  box-sizing: border-box;
+  width: 15rem;
+  max-width: 100%;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--input-radius);
+  background: var(--background-primary);
+  color: var(--text-normal);
+
+  > summary {
+    padding: var(--size-4-2) var(--size-4-3);
+    cursor: pointer;
+    text-align: start;
+  }
+
+  > div {
+    padding: var(--size-4-1);
+    border-top: 1px solid var(--background-modifier-border);
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+    padding: var(--size-4-1) var(--size-4-2);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--background-modifier-hover);
+    }
+  }
 }
 
 .kanban-plugin__board-settings-modal .error {

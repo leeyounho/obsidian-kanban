@@ -25,7 +25,7 @@ import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
 import { basicFrontmatter, frontmatterKey } from './parsers/common';
 import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
-import { defaultFlashTaskbar } from './settingHelpers';
+import { defaultFlashTaskbar, getCardAlarmLeadTimes } from './settingHelpers';
 
 interface WindowRegistry {
   viewMap: Map<string, KanbanView>;
@@ -122,25 +122,51 @@ export default class KanbanPlugin extends Plugin {
       const now = Date.now();
       const since = lastCheck;
       lastCheck = now;
+      const leadTimes = getCardAlarmLeadTimes(this.settings);
       const active = new Map<string, string>();
       let newlyDue = false;
       for (const manager of this.stateManagers.values()) {
         for (const lane of manager.state?.children ?? []) {
           for (const { id, data } of lane.children) {
             const { date, time } = data.metadata;
-            const scheduled = time?.valueOf();
             const complete = data.checked && data.checkChar === getTaskStatusDone();
-            if (complete || !date || !time || scheduled > now) continue;
-            const due = scheduled > since;
-            if (!due && !pending.size) continue;
-            const key = JSON.stringify([manager.file.path, id, scheduled]);
-            if (!due && !pending.has(key)) continue;
+            if (complete || !time?.isValid()) continue;
+
+            const clock = [time.hour(), time.minute(), time.second(), time.millisecond()] as const;
+            let alarm: { at: number; minutes: number; key: string } | undefined;
+            for (const minutes of leadTimes) {
+              const lead = minutes * 60_000;
+              let scheduled = time.valueOf();
+              if (!date) {
+                // A reminder before midnight can belong to tomorrow's card time.
+                const cutoff = now + lead;
+                const localDate = new Date(cutoff);
+                scheduled = localDate.setHours(...clock);
+                if (scheduled > cutoff) {
+                  localDate.setDate(localDate.getDate() - 1);
+                  scheduled = localDate.setHours(...clock);
+                }
+              }
+
+              const at = scheduled - lead;
+              if (at > now || (alarm && at <= alarm.at)) continue;
+              const key = JSON.stringify([manager.file.path, id, scheduled, minutes]);
+              if (at > since || pending.has(key)) {
+                alarm = { at, minutes, key };
+              }
+            }
+
+            if (!alarm) continue;
+            const scheduledTime = time.format(manager.getSetting('time-format'));
+            const timing = alarm.minutes
+              ? `${scheduledTime} (${t('{minutes} minutes before').replace('{minutes}', String(alarm.minutes))})`
+              : scheduledTime;
             const title = data.titleSearchRaw.trim() || data.titleRaw;
             active.set(
-              key,
-              `${manager.file.basename} › ${lane.data.title} · ${time.format(manager.getSetting('time-format'))}\n${title}`
+              alarm.key,
+              `${manager.file.basename} › ${lane.data.title} · ${timing}\n${title}`
             );
-            newlyDue ||= due;
+            newlyDue ||= alarm.at > since;
           }
         }
       }

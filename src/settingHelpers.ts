@@ -13,6 +13,7 @@ export const defaultNewCardInsertionMethod = 'prepend-compact';
 export const defaultArchiveLimit = 1000;
 export const defaultProgressIcon = 'check';
 export const defaultFlashTaskbar = true;
+export const cardAlarmLeadTimeOptions = [0, 5, 10, 15, 20, 30, 60] as const;
 export const defaultDateColors: DateColor[] = [
   { isToday: true, color: '#FFFFFF', backgroundColor: '#B42318' },
   { distance: 7, unit: 'days', direction: 'after', color: '#3D2B00', backgroundColor: '#FFD966' },
@@ -21,6 +22,13 @@ export const defaultDateColors: DateColor[] = [
 export const defaultDateTrigger = '@';
 export const defaultTimeTrigger = '@@';
 export const defaultMetadataPosition = 'body';
+
+export function getCardAlarmLeadTimes(settings: KanbanSettings) {
+  const selected = settings['card-alarm-lead-times'];
+  return Array.isArray(selected)
+    ? cardAlarmLeadTimeOptions.filter((minutes) => selected.includes(minutes))
+    : [0];
+}
 
 export function getFolderChoices(app: App) {
   const folderList: IChoices.Choice[] = [];

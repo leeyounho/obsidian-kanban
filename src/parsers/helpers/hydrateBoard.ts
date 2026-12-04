@@ -106,18 +106,16 @@ export function preprocessTitle(stateManager: StateManager, title: string) {
 }
 
 export function hydrateItem(stateManager: StateManager, item: Item) {
-  const { dateStr, timeStr, fileAccessor } = item.data.metadata;
-
-  if (dateStr) {
-    item.data.metadata.date = moment(dateStr, stateManager.getSetting('date-format'));
-  }
+  const { metadata } = item.data;
+  const { dateStr, timeStr, fileAccessor } = metadata;
+  const date = dateStr ? moment(dateStr, stateManager.getSetting('date-format')) : undefined;
+  metadata.date = date;
+  metadata.time = undefined;
 
   if (timeStr) {
     let time = moment(timeStr, stateManager.getSetting('time-format'));
 
-    if (item.data.metadata.date) {
-      const date = item.data.metadata.date;
-
+    if (date) {
       date.hour(time.hour());
       date.minute(time.minute());
       date.second(time.second());
@@ -125,7 +123,7 @@ export function hydrateItem(stateManager: StateManager, item: Item) {
       time = date.clone();
     }
 
-    item.data.metadata.time = time;
+    metadata.time = time;
   }
 
   if (fileAccessor) {

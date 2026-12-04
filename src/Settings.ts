@@ -36,6 +36,7 @@ import { t } from './lang/helpers';
 import KanbanPlugin from './main';
 import { frontmatterKey } from './parsers/common';
 import {
+  cardAlarmLeadTimeOptions,
   createSearchSelect,
   defaultDateTrigger,
   defaultArchiveLimit,
@@ -47,6 +48,7 @@ import {
   defaultMetadataPosition,
   defaultNewCardInsertionMethod,
   defaultTimeTrigger,
+  getCardAlarmLeadTimes,
   getListOptions,
 } from './settingHelpers';
 import { cleanUpDateSettings, renderDateSettings } from './settings/DateColorSettings';
@@ -105,6 +107,7 @@ export interface KanbanSettings {
   'time-format'?: string;
   'time-trigger'?: string;
   'flash-taskbar'?: boolean;
+  'card-alarm-lead-times'?: number[];
   'pin-explorer-notes'?: boolean;
   'editor-ai'?: boolean;
   'ai-history-turns'?: number;
@@ -1531,6 +1534,7 @@ export class SettingsManager {
   }
 
   private renderCustomSettings(contentEl: HTMLElement, local: boolean) {
+    contentEl.addClass(c('custom-settings'));
     contentEl.createEl('h4', { text: t('Custom settings') });
 
     const addCustomSettingsGroup = (title: string) => {
@@ -1632,12 +1636,57 @@ export class SettingsManager {
     if (windowsGlobal) {
       new Setting(cardScheduling)
         .setName(t('Flash taskbar for card alarms'))
-        .setDesc(t('Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.'))
+        .setDesc(
+          t(
+            'Flash the Obsidian taskbar icon at the selected alarm times for unfinished cards on open boards. Cards without a date use the current local date.'
+          )
+        )
         .addToggle((toggle) =>
           toggle.setValue(this.settings['flash-taskbar'] ?? defaultFlashTaskbar).onChange((enabled) => {
             this.applySettingsUpdate({ 'flash-taskbar': { $set: enabled } });
           })
         );
+
+      new Setting(cardScheduling).setName(t('Card alarm timing')).then((setting) => {
+        const picker = setting.controlEl.createEl('details', { cls: c('alarm-timing') });
+        const summary = picker.createEl('summary');
+        const options = picker.createDiv();
+        const label = (minutes: number) =>
+          minutes
+            ? t('{minutes} minutes before').replace('{minutes}', String(minutes))
+            : t('At the scheduled time');
+        const refreshSummary = () => {
+          const selected = getCardAlarmLeadTimes(this.settings);
+          const first = selected.length ? label(selected[0]) : t('No alarms');
+          const text = selected.length > 1
+            ? t('{first} and {count} more')
+                .replace('{first}', first)
+                .replace('{count}', String(selected.length - 1))
+            : first;
+          summary.setText(text);
+          summary.setAttribute('aria-label', t('Card alarm timing') + ' · ' + text);
+        };
+        for (const minutes of cardAlarmLeadTimeOptions) {
+          const row = options.createEl('label');
+          const checkbox = row.createEl('input', { type: 'checkbox' });
+          checkbox.checked = getCardAlarmLeadTimes(this.settings).includes(minutes);
+          row.createSpan({ text: label(minutes) });
+          checkbox.addEventListener('change', () => {
+            const selected = getCardAlarmLeadTimes(this.settings).filter((value) => value !== minutes);
+            if (checkbox.checked) selected.push(minutes);
+            this.applySettingsUpdate({ 'card-alarm-lead-times': { $set: selected } });
+            refreshSummary();
+          });
+        }
+        picker.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && picker.open) {
+            event.stopPropagation();
+            picker.open = false;
+            summary.focus();
+          }
+        });
+        refreshSummary();
+      });
     }
 
     if (!local) {

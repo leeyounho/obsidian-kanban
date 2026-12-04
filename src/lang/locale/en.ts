@@ -111,8 +111,13 @@ const en = {
   'Scheduled card alarm': 'Scheduled card alarm',
   'Taskbar flashing is unavailable in this version of Obsidian.':
     'Taskbar flashing is unavailable in this version of Obsidian.',
-  'Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.':
-    'Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.',
+  'Flash the Obsidian taskbar icon at the selected alarm times for unfinished cards on open boards. Cards without a date use the current local date.':
+    'Flash the Obsidian taskbar icon at the selected alarm times for unfinished cards on open boards. Cards without a date use the current local date.',
+  'Card alarm timing': 'Card alarm timing',
+  'No alarms': 'No alarms',
+  '{first} and {count} more': '{first} and {count} more',
+  'At the scheduled time': 'At the scheduled time',
+  '{minutes} minutes before': '{minutes} minutes before',
   'Date trigger': 'Date trigger',
   'When this is typed, it will trigger the date selector':
     'When this is typed, it will trigger the date selector',

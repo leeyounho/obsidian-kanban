@@ -70,6 +70,7 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
     const initialValue =
       manager.settings[key] ?? (key === 'ai-system-prompt' ? defaultAiSystemPrompt : '');
     new Setting(contentEl)
+      .setClass('kanban-plugin__wide-setting')
       .setName(label)
       .setDesc(t(description))
       .addTextArea((input) => {
@@ -110,6 +111,7 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
           })
       );
     new Setting(controls)
+      .setClass('kanban-plugin__wide-setting')
       .setName(t(ollama ? 'Ollama chat endpoint' : 'Chat completions endpoint'))
       .addText((input) =>
         input
@@ -120,7 +122,7 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
             resetSuggestions();
           })
       );
-    new Setting(controls).setName(t('API key environment variable')).addText((input) =>
+    new Setting(controls).setClass('kanban-plugin__wide-setting').setName(t('API key environment variable')).addText((input) =>
       input
         .setPlaceholder(ollama ? t('Optional') : defaultAiKeyEnv)
         .setValue(manager.settings[envKey] ?? '')
@@ -131,6 +133,7 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
     );
 
     new Setting(controls)
+      .setClass('kanban-plugin__wide-setting')
       .setName(t('Request headers'))
       .setDesc(
         t(

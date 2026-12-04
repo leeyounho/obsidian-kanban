@@ -102,11 +102,16 @@ const lang: Partial<Lang> = {
   'Others...': '기타…',
   'Date & Time': '날짜 및 시간',
   'Flash taskbar for card alarms': '카드 알람 시 작업 표시줄 깜빡임',
-  'Scheduled card alarm': '카드 예정 시각이 되었습니다',
+  'Scheduled card alarm': '카드 알람',
   'Taskbar flashing is unavailable in this version of Obsidian.':
     '이 버전의 Obsidian에서는 작업 표시줄 깜빡임을 사용할 수 없습니다.',
-  'Flash the Obsidian taskbar icon when an unfinished card on an open board reaches its scheduled date and time.':
-    '열린 보드의 미완료 카드에 지정한 날짜와 시간이 되면 작업 표시줄의 Obsidian 아이콘이 깜빡입니다.',
+  'Flash the Obsidian taskbar icon at the selected alarm times for unfinished cards on open boards. Cards without a date use the current local date.':
+    '열린 보드의 미완료 카드에 대해 선택한 알림 시각에 작업 표시줄의 Obsidian 아이콘이 깜빡입니다. 날짜가 없는 카드는 현재 날짜를 기준으로 알림을 울립니다.',
+  'Card alarm timing': '카드 알림 시점',
+  'No alarms': '알림 없음',
+  '{first} and {count} more': '{first} 외 {count}개',
+  'At the scheduled time': '예약 시각',
+  '{minutes} minutes before': '{minutes}분 전',
   'Date trigger': '날짜 선택기 트리거',
   'When this is typed, it will trigger the date selector':
     '이 텍스트를 입력하면 날짜 선택기가 표시됩니다.',

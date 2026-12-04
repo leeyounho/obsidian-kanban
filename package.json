@@ -1,6 +1,6 @@
 {
   "name": "obsidian-custom-kanban",
-  "version": "2.0.52",
+  "version": "2.0.56",
   "description": "A customized fork of Obsidian Kanban with personal defaults, card task progress, and pinned notes.",
   "author": "younho.lee",
   "main": "main.js",

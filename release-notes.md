@@ -1,7 +1,7 @@
-Custom Kanban is an Obsidian plugin adapted by younho.lee from obsidian-kanban. This 2.0.52 release includes the current Custom Kanban changes.
+Custom Kanban 2.0.56
 
-- Cards show completed and total tasks from the card body and its linked note together, such as `1/5`. The count updates when you add, remove, or complete tasks in the linked note.
-- Custom Kanban adds card progress icons, due date colors, file explorer note pinning, and Windows taskbar alerts.
-- Configure the added features under **Custom settings**. Some defaults reflect the author's workflow, including hiding card counts in list titles and adding new cards at the top of a list.
+- On Windows, cards with a time and no date use the current local date. An unfinished card on an open board can alert each day at that time.
+- Choose the scheduled time and any combination of 5, 10, 15, 20, 30, or 60 minutes before it under **Custom settings**. The default is the scheduled time only.
+- The alarm picker shows a summary when collapsed. Editor AI endpoints, request headers, and prompts now use the full settings panel width.
 
-On Windows, extract `Kanban-local-windows.zip` and run `Install-Kanban.cmd`. The plugin ID is `obsidian-custom-kanban`.
+On Windows, extract `Kanban-local-windows.zip` and run `Install-Kanban.cmd`.
