@@ -1,0 +1,61 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR1",
+    "FR2",
+    "FR3",
+    "NFR1",
+    "NFR2",
+    "BR1.1",
+    "BR2.1",
+    "BR2.2",
+    "BR3.1"
+  ],
+  "coverage": [
+    {
+      "id": "FR1",
+      "status": "OK",
+      "target": "src/editorAiProfile.ts"
+    },
+    {
+      "id": "FR2",
+      "status": "OK",
+      "target": "src/components/Editor/aiPrompt.ts"
+    },
+    {
+      "id": "FR3",
+      "status": "OK",
+      "target": "src/cardAlarm.ts"
+    },
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "tests/post-release-refactor.test.mjs"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "tests/post-release-refactor.test.mjs"
+    },
+    {
+      "id": "BR1.1",
+      "status": "OK",
+      "target": "src/editorAiProfile.ts"
+    },
+    {
+      "id": "BR2.1",
+      "status": "OK",
+      "target": "src/components/Editor/aiRequest.ts"
+    },
+    {
+      "id": "BR2.2",
+      "status": "OK",
+      "target": "src/editorAiProfile.ts"
+    },
+    {
+      "id": "BR3.1",
+      "status": "OK",
+      "target": "src/cardAlarm.ts"
+    }
+  ]
+}
