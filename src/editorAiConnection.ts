@@ -1,12 +1,9 @@
 import { TFile, type Vault, normalizePath } from 'obsidian';
 
 import type { KanbanSettings } from './Settings';
+import { getAiProfile } from './editorAiProfile';
 import { t } from './lang/helpers';
 
-export const defaultAiKeyEnv = 'OPENAI_API_KEY';
-export const defaultAiUrl = 'https://api.openai.com/v1/chat/completions';
-
-export const defaultOllamaUrl = 'http://localhost:11434/api/chat';
 export const defaultAiSystemPrompt = `Reply in the user's language unless the request calls for another language.
 When replying in Korean, use natural, polite Korean.
 
@@ -53,15 +50,9 @@ export async function getAiSystemPrompt(vault: Vault, settings: KanbanSettings) 
   return [instructions.trim(), ...sections].filter(Boolean).join('\n\n');
 }
 
-export function aiProfileKey(settings: KanbanSettings) {
-  return settings['ai-connection'] === 'ollama' ? 'ollama' : 'api';
-}
-
-function apiConnection(settings: KanbanSettings, chat: boolean) {
-  const ollama = aiProfileKey(settings) === 'ollama';
-  const url = new URL(
-    ollama ? settings['ai-ollama-url'] || defaultOllamaUrl : settings['ai-api-url'] || defaultAiUrl
-  );
+function apiConnection(profile: ReturnType<typeof getAiProfile>, chat: boolean) {
+  const ollama = profile.key === 'ollama';
+  const url = new URL(profile.url);
   if (!['http:', 'https:'].includes(url.protocol))
     throw new Error('Expected an HTTP or HTTPS API endpoint');
   const transport: typeof import('http') = window.require(
@@ -76,7 +67,7 @@ function apiConnection(settings: KanbanSettings, chat: boolean) {
     : 'application/json';
   if (chat) headers['content-type'] = 'application/json';
 
-  const rules = settings['ai-request-headers']?.[aiProfileKey(settings)] ?? '';
+  const rules = profile.headerRules;
   const env = window.require('process').env;
   const readEnv = (name: string) => {
     const value = env[name];
@@ -107,11 +98,8 @@ function apiConnection(settings: KanbanSettings, chat: boolean) {
     }
     headers[name] = value;
   }
-  if (!customAuthorization) {
-    const envName = ollama
-      ? settings['ai-ollama-key-env']?.trim()
-      : settings['ai-api-key-env']?.trim() || defaultAiKeyEnv;
-    if (envName) headers.authorization = 'Bearer ' + readEnv(envName);
+  if (!customAuthorization && profile.envName) {
+    headers.authorization = 'Bearer ' + readEnv(profile.envName);
   }
   return { ollama, url, transport, headers };
 }
@@ -122,7 +110,7 @@ export interface ApiModel {
 }
 
 export function listApiModels(settings: KanbanSettings, signal: AbortSignal): Promise<ApiModel[]> {
-  const { ollama, url, transport, headers } = apiConnection(settings, false);
+  const { ollama, url, transport, headers } = apiConnection(getAiProfile(settings), false);
   const suffix = ollama ? /\/api\/chat\/?$/ : /\/chat\/completions\/?$/;
   if (!suffix.test(url.pathname)) throw new Error('Unexpected chat endpoint path');
   url.pathname = url.pathname.replace(suffix, ollama ? '/api/tags' : '/models');
@@ -182,9 +170,10 @@ export function streamAi(
     systemPrompt = '',
   }: { history?: readonly AiMessage[]; systemPrompt?: string } = {}
 ) {
-  const { model, effort } = settings['ai-profiles']?.[aiProfileKey(settings)] ?? {};
+  const profile = getAiProfile(settings);
+  const { model, effort } = settings['ai-profiles']?.[profile.key] ?? {};
   if (!model) throw new Error('API model required');
-  const { ollama, url, transport, headers } = apiConnection(settings, true);
+  const { ollama, url, transport, headers } = apiConnection(profile, true);
   const readline: typeof import('readline') = window.require('readline');
   let finished = false;
   const finish = (error?: Error) => {

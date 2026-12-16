@@ -17,6 +17,7 @@ import { createApp } from './DragDropApp';
 import { KanbanView, kanbanIcon, kanbanViewType } from './KanbanView';
 import { KanbanSettings, KanbanSettingsTab } from './Settings';
 import { StateManager } from './StateManager';
+import { selectCardAlarm } from './cardAlarm';
 import { createAiEditorExtension } from './components/Editor/aiPrompt';
 import { DateSuggest, TimeSuggest } from './components/Editor/suggest';
 import { getParentWindow } from './dnd/util/getWindow';
@@ -132,29 +133,18 @@ export default class KanbanPlugin extends Plugin {
             const complete = data.checked && data.checkChar === getTaskStatusDone();
             if (complete || !time?.isValid()) continue;
 
-            const clock = [time.hour(), time.minute(), time.second(), time.millisecond()] as const;
-            let alarm: { at: number; minutes: number; key: string } | undefined;
-            for (const minutes of leadTimes) {
-              const lead = minutes * 60_000;
-              let scheduled = time.valueOf();
-              if (!date) {
-                // A reminder before midnight can belong to tomorrow's card time.
-                const cutoff = now + lead;
-                const localDate = new Date(cutoff);
-                scheduled = localDate.setHours(...clock);
-                if (scheduled > cutoff) {
-                  localDate.setDate(localDate.getDate() - 1);
-                  scheduled = localDate.setHours(...clock);
-                }
-              }
-
-              const at = scheduled - lead;
-              if (at > now || (alarm && at <= alarm.at)) continue;
-              const key = JSON.stringify([manager.file.path, id, scheduled, minutes]);
-              if (at > since || pending.has(key)) {
-                alarm = { at, minutes, key };
-              }
-            }
+            const alarm = selectCardAlarm({
+              boardPath: manager.file.path,
+              cardId: id,
+              scheduledTime: time.valueOf(),
+              dailyClock: date
+                ? undefined
+                : [time.hour(), time.minute(), time.second(), time.millisecond()],
+              leadTimes,
+              since,
+              now,
+              pending,
+            });
 
             if (!alarm) continue;
             const scheduledTime = time.format(manager.getSetting('time-format'));
@@ -166,7 +156,7 @@ export default class KanbanPlugin extends Plugin {
               alarm.key,
               `${manager.file.basename} › ${lane.data.title} · ${timing}\n${title}`
             );
-            newlyDue ||= alarm.at > since;
+            newlyDue ||= alarm.newlyDue;
           }
         }
       }

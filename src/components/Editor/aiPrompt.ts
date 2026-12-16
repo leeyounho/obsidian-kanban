@@ -9,18 +9,18 @@ import {
   showTooltip,
 } from '@codemirror/view';
 import { Keymap, Notice, Platform, Scope, TFile, editorInfoField } from 'obsidian';
-import type { KanbanSettings } from 'src/Settings';
 import {
   type AiMessage,
-  aiProfileKey,
   getAiHistoryTurns,
   getAiSystemPrompt,
   streamAi,
 } from 'src/editorAiConnection';
+import { getAiProfile } from 'src/editorAiProfile';
 import { t } from 'src/lang/helpers';
 import type KanbanPlugin from 'src/main';
 
 import { c } from '../helpers';
+import { prepareAiRequest } from './aiRequest';
 import { stateManagerField } from './dateWidget';
 
 function getFile(state: EditorState) {
@@ -32,16 +32,6 @@ function getSelectedText(state: EditorState) {
     .filter((range) => !range.empty)
     .map(({ from, to }) => state.sliceDoc(from, to))
     .join('\n\n');
-}
-
-function conversationConnection(settings: KanbanSettings) {
-  const key = aiProfileKey(settings);
-  return JSON.stringify([
-    key,
-    key === 'ollama' ? settings['ai-ollama-url'] : settings['ai-api-url'],
-    key === 'ollama' ? settings['ai-ollama-key-env'] : settings['ai-api-key-env'],
-    settings['ai-request-headers']?.[key],
-  ]);
 }
 
 const aiConfig = Facet.define<KanbanPlugin>();
@@ -170,7 +160,7 @@ class AiPrompt {
     if (
       followUp &&
       (this.conversation?.file !== file ||
-        this.conversation.connection !== conversationConnection(plugin.settings))
+        this.conversation.connection !== getAiProfile(plugin.settings).connection)
     ) {
       new Notice(t('There is no previous AI answer in this editor. Start with Ctrl+G.'));
       return true;
@@ -207,29 +197,24 @@ class AiPrompt {
     });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const text = input.value.trim();
-      const attachment = text.match(/^@(note|selection)(?:\s|$)/);
-      const prompt = attachment ? text.slice(attachment[0].length).trimStart() : text;
       const { state } = this.view;
       const session = state.field(aiSession);
-      if (!prompt || !session?.createPrompt || session.file !== getFile(state) || this.cancel)
+      if (!session?.createPrompt || session.file !== getFile(state) || this.cancel) return;
+      const prepared = prepareAiRequest(
+        input.value,
+        this.selectedText,
+        () => getSelectedText(state),
+        () => state.doc.toString()
+      );
+      if (prepared.kind === 'empty') return;
+      if (prepared.kind === 'missing-selection') {
+        new Notice(t('Select text in the editor before using @selection.'));
         return;
-      let request = prompt;
-      const kind = attachment?.[1] ?? (this.selectedText ? 'selection' : undefined);
-      if (kind) {
-        const note = kind === 'note';
-        const reference = note ? state.doc.toString() : this.selectedText || getSelectedText(state);
-        if (!note && !reference) {
-          new Notice(t('Select text in the editor before using @selection.'));
-          return;
-        }
-        const source = note ? 'Obsidian Markdown note' : 'selected Obsidian Markdown text';
-        request = `Use the following ${source} as reference for the user's request.\n\n<${kind}>\n${reference}\n</${kind}>\n\nUser request:\n${prompt}`;
       }
+      const { prompt, request } = prepared;
       const { settings } = plugin;
-      const key = aiProfileKey(settings);
+      const { key, connection } = getAiProfile(settings);
       const name = key === 'ollama' ? 'Ollama' : 'API';
-      const connection = conversationConnection(settings);
       const previous = this.conversation;
       if (this.followUp && (previous?.file !== file || previous.connection !== connection)) {
         new Notice(t('There is no previous AI answer in this editor. Start with Ctrl+G.'));

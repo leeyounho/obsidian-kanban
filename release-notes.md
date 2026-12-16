@@ -1,7 +1,7 @@
-Custom Kanban 2.0.56
+Custom Kanban 2.0.57
 
-- On Windows, cards with a time and no date use the current local date. An unfinished card on an open board can alert each day at that time.
-- Choose the scheduled time and any combination of 5, 10, 15, 20, 30, or 60 minutes before it under **Custom settings**. The default is the scheduled time only.
-- The alarm picker shows a summary when collapsed. Editor AI endpoints, request headers, and prompts now use the full settings panel width.
+- Fixed an error that prevented AI settings from opening when a saved API key environment variable name had an invalid type. The field can now be edited again.
+- Refactored AI connection settings, prompt attachments, and Windows card reminder scheduling.
+- The Windows installer ZIP now includes the plugin bundle built for the same release.
 
 On Windows, extract `Kanban-local-windows.zip` and run `Install-Kanban.cmd`.

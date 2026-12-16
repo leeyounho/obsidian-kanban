@@ -30,7 +30,9 @@ jobs:
         run: |
           tag="${GITHUB_REF#refs/tags/}"
 
+          zip -q "$RUNNER_TEMP/Kanban-local-windows.zip" Install-Kanban.cmd Install-Kanban.ps1 main.js manifest.json styles.css
+
           gh release create "$tag" \
             --title="$tag" \
             --notes-file="release-notes.md" \
-            main.js manifest.json styles.css Kanban-local-windows.zip
+            main.js manifest.json styles.css "$RUNNER_TEMP/Kanban-local-windows.zip"

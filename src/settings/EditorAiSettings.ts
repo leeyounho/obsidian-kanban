@@ -3,15 +3,12 @@ import { DropdownComponent, Notice, Setting } from 'obsidian';
 import type { SettingsManager } from '../Settings';
 import {
   ApiModel,
-  aiProfileKey,
-  defaultAiKeyEnv,
   defaultAiSystemPrompt,
-  defaultAiUrl,
-  defaultOllamaUrl,
   getAiHistoryTurns,
   listApiModels,
   streamAi,
 } from '../editorAiConnection';
+import { getAiProfile } from '../editorAiProfile';
 import { t } from '../lang/helpers';
 
 export function renderEditorAiSettings(contentEl: HTMLElement, manager: SettingsManager) {
@@ -91,10 +88,9 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
   function renderConnection() {
     cancelTest?.();
     controls.empty();
-    const key = aiProfileKey(manager.settings);
+    const { key, urlKey, envKey, defaultUrl, defaultEnv, savedEnvName } =
+      getAiProfile(manager.settings);
     const ollama = key === 'ollama';
-    const urlKey = ollama ? 'ai-ollama-url' : 'ai-api-url';
-    const envKey = ollama ? 'ai-ollama-key-env' : 'ai-api-key-env';
     let models: ApiModel[] = [];
     let connectionVerified = false;
     const connection = new Setting(controls)
@@ -115,7 +111,7 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
       .setName(t(ollama ? 'Ollama chat endpoint' : 'Chat completions endpoint'))
       .addText((input) =>
         input
-          .setPlaceholder(ollama ? defaultOllamaUrl : defaultAiUrl)
+          .setPlaceholder(defaultUrl)
           .setValue(manager.settings[urlKey] ?? '')
           .onChange((value) => {
             manager.applySettingsUpdate({ [urlKey]: { $set: value.trim() } });
@@ -124,8 +120,8 @@ export function renderEditorAiSettings(contentEl: HTMLElement, manager: Settings
       );
     new Setting(controls).setClass('kanban-plugin__wide-setting').setName(t('API key environment variable')).addText((input) =>
       input
-        .setPlaceholder(ollama ? t('Optional') : defaultAiKeyEnv)
-        .setValue(manager.settings[envKey] ?? '')
+        .setPlaceholder(defaultEnv ?? t('Optional'))
+        .setValue(savedEnvName)
         .onChange((value) => {
           manager.applySettingsUpdate({ [envKey]: { $set: value.trim() } });
           resetSuggestions();
