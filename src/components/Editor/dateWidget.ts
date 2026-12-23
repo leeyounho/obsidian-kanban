@@ -12,7 +12,7 @@ import {
 import { moment } from 'obsidian';
 
 import { StateManager } from '../../StateManager';
-import { escapeRegExpStr } from '../helpers';
+import { escapeRegExpStr, parseCardTime } from '../helpers';
 
 export const stateManagerField = StateField.define<StateManager | null>({
   create() {
@@ -74,10 +74,10 @@ function decorate(type: 'date' | 'time') {
     if (!stateManager) return;
 
     const dateStr = match[1];
-    const parsed = moment(
-      dateStr,
-      stateManager.getSetting(type === 'date' ? 'date-format' : 'time-format')
-    );
+    const parsed =
+      type === 'date'
+        ? moment(dateStr, stateManager.getSetting('date-format'))
+        : parseCardTime(dateStr, stateManager.getSetting('time-format'));
 
     if (!parsed.isValid()) return;
 

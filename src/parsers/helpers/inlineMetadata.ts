@@ -194,6 +194,10 @@ export function getTaskStatusDone(): string {
   return done.symbol;
 }
 
+export function isDoneStatus(status: string, done: string) {
+  return status === 'x' || status === 'X' || status === done;
+}
+
 export function getTaskStatusPreDone(): string {
   const settings = getTasksPluginSettings();
   const statuses = settings?.statusSettings;

@@ -3,6 +3,7 @@ import { KanbanSettings } from 'src/Settings';
 import { Nestable } from 'src/dnd/types';
 import { InlineField } from 'src/parsers/helpers/inlineMetadata';
 import { FileAccessor } from 'src/parsers/helpers/parser';
+import type { ScheduleToken } from 'src/parsers/helpers/scheduleToken';
 
 export enum LaneSort {
   TitleAsc,
@@ -66,8 +67,10 @@ export interface FileMetadata {
 
 export interface ItemMetadata {
   dateStr?: string;
+  dateToken?: ScheduleToken;
   date?: moment.Moment;
   timeStr?: string;
+  timeToken?: ScheduleToken;
   time?: moment.Moment;
   tags?: string[];
   fileAccessor?: FileAccessor;

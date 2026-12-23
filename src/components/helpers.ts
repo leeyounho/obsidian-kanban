@@ -195,6 +195,22 @@ export function getDefaultTimeFormat(app: App) {
   return nlDatesValue || (templatesEnabled && templatesValue) || 'HH:mm';
 }
 
+export function parseCardTime(value: string, format: string) {
+  const parsed = moment(value, format);
+  // A different locale or marker position can cause Moment to skip AM/PM.
+  if (parsed.isValid() && parsed.parsingFlags().meridiem) return parsed;
+  const input = value.trim();
+  const marker = input.match(/^(?:am|pm|오전|오후)|(?:am|pm|오전|오후)$/i);
+  if (!marker) return parsed;
+  const digits = input.replace(marker[0], '').trim();
+  if (!/^\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?$/.test(digits)) return parsed;
+  const clock = moment(digits, 'H:mm:ss.SSS');
+  const hour = clock.hour();
+  if (!clock.isValid() || hour < 1 || hour > 12) return parsed;
+  const afternoon = /^(pm|오후)$/i.test(marker[0]);
+  return clock.hour((hour % 12) + (afternoon ? 12 : 0));
+}
+
 const reRegExChar = /[\\^$.*+?()[\]{}|]/g;
 const reHasRegExChar = RegExp(reRegExChar.source);
 

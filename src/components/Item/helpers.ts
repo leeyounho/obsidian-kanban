@@ -4,6 +4,7 @@ import { StateManager } from 'src/StateManager';
 import { Path } from 'src/dnd/types';
 import { buildLinkToDailyNote } from 'src/helpers';
 import { getTaskStatusDone } from 'src/parsers/helpers/inlineMetadata';
+import { replaceScheduleToken } from 'src/parsers/helpers/scheduleToken';
 
 import { BoardModifiers } from '../../helpers/boardModifiers';
 import { getDefaultLocale } from '../Editor/datePickerLocale';
@@ -100,7 +101,6 @@ interface ConstructMenuDatePickerOnChangeParams {
   stateManager: StateManager;
   boardModifiers: BoardModifiers;
   item: Item;
-  hasDate: boolean;
   target?: InlinePickerTarget;
   path: Path;
 }
@@ -109,17 +109,12 @@ export function constructMenuDatePickerOnChange({
   stateManager,
   boardModifiers,
   item,
-  hasDate,
   target,
   path,
 }: ConstructMenuDatePickerOnChangeParams) {
   const dateFormat = stateManager.getSetting('date-format');
   const shouldLinkDates = stateManager.getSetting('link-date-to-daily-note');
   const dateTrigger = stateManager.getSetting('date-trigger');
-  const contentMatch = shouldLinkDates
-    ? '(?:\\[[^\\]]+\\]\\([^)]+\\)|\\[\\[[^\\]]+\\]\\])'
-    : '{[^}]+}';
-  const dateRegEx = new RegExp(`(^|\\s)${escapeRegExpStr(dateTrigger as string)}${contentMatch}`);
 
   return (dates: Date[]) => {
     const date = dates[0];
@@ -128,14 +123,15 @@ export function constructMenuDatePickerOnChange({
       ? buildLinkToDailyNote(stateManager.app, formattedDate)
       : `{${formattedDate}}`;
 
+    const replacement = `${dateTrigger}${wrappedDate}`;
     let titleRaw = item.data.titleRaw;
 
     if (target) {
-      titleRaw = replaceInlineToken(titleRaw, target, `${dateTrigger}${wrappedDate}`);
-    } else if (hasDate) {
-      titleRaw = item.data.titleRaw.replace(dateRegEx, `$1${dateTrigger}${wrappedDate}`);
+      titleRaw = replaceInlineToken(titleRaw, target, replacement);
+    } else if (item.data.metadata.dateToken) {
+      titleRaw = replaceScheduleToken(titleRaw, item.data.metadata.dateToken, replacement);
     } else {
-      titleRaw = `${item.data.titleRaw} ${dateTrigger}${wrappedDate}`;
+      titleRaw = `${titleRaw} ${replacement}`;
     }
 
     boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
@@ -264,7 +260,6 @@ interface ConstructMenuTimePickerOnChangeParams {
   stateManager: StateManager;
   boardModifiers: BoardModifiers;
   item: Item;
-  hasTime: boolean;
   target?: InlinePickerTarget;
   path: Path;
 }
@@ -273,22 +268,21 @@ export function constructMenuTimePickerOnChange({
   stateManager,
   boardModifiers,
   item,
-  hasTime,
   target,
   path,
 }: ConstructMenuTimePickerOnChangeParams) {
   const timeTrigger = stateManager.getSetting('time-trigger');
-  const timeRegEx = new RegExp(`(^|\\s)${escapeRegExpStr(timeTrigger as string)}{([^}]+)}`);
 
   return (time: string) => {
+    const replacement = `${timeTrigger}{${time}}`;
     let titleRaw = item.data.titleRaw;
 
     if (target) {
-      titleRaw = replaceInlineToken(titleRaw, target, `${timeTrigger}{${time}}`);
-    } else if (hasTime) {
-      titleRaw = item.data.titleRaw.replace(timeRegEx, `$1${timeTrigger}{${time}}`);
+      titleRaw = replaceInlineToken(titleRaw, target, replacement);
+    } else if (item.data.metadata.timeToken) {
+      titleRaw = replaceScheduleToken(titleRaw, item.data.metadata.timeToken, replacement);
     } else {
-      titleRaw = `${item.data.titleRaw} ${timeTrigger}{${time}}`;
+      titleRaw = `${titleRaw} ${replacement}`;
     }
 
     boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));

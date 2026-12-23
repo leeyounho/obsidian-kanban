@@ -1,9 +1,9 @@
 import update from 'immutability-helper';
-import { Content, List, Parent, Root } from 'mdast';
+import { Content, Link, List, Parent, Root } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { ListItem } from 'mdast-util-from-markdown/lib';
 import { toString } from 'mdast-util-to-string';
-import { stringifyYaml } from 'obsidian';
+import { moment, stringifyYaml } from 'obsidian';
 import { KanbanSettings } from 'src/Settings';
 import { StateManager } from 'src/StateManager';
 import { generateInstanceId } from 'src/components/helpers';
@@ -32,7 +32,12 @@ import {
   getStringFromBoundary,
 } from '../helpers/ast';
 import { hydrateItem, preprocessTitle } from '../helpers/hydrateBoard';
-import { extractInlineFields, getTaskStatusDone, taskFields } from '../helpers/inlineMetadata';
+import {
+  extractInlineFields,
+  getTaskStatusDone,
+  isDoneStatus,
+  taskFields,
+} from '../helpers/inlineMetadata';
 import {
   addBlockId,
   dedentNewLines,
@@ -44,10 +49,32 @@ import {
   replaceBrs,
   replaceNewLines,
 } from '../helpers/parser';
+import { getScheduleToken } from '../helpers/scheduleToken';
 import { parseFragment } from '../parseMarkdown';
 
 interface TaskItem extends ListItem {
   checkChar?: string;
+}
+
+function getLinkedDate(stateManager: StateManager, node: Link, content: string, offset: number) {
+  // In @[date](path.md) the trigger belongs to the preceding text node.
+  const trigger = stateManager.getSetting('date-trigger');
+  const start = node.position.start.offset - offset - trigger.length;
+  if (
+    start < 0 ||
+    (start > 0 && !/\s/.test(content[start - 1])) ||
+    !content.startsWith(trigger, start) ||
+    !node.url.endsWith('.md') ||
+    node.url.includes('://')
+  ) {
+    return;
+  }
+
+  const label = toString(node);
+  const parsed = moment(label, stateManager.getSetting('date-format'));
+  const { unusedTokens, charsLeftOver } = parsed.parsingFlags();
+  // Keep out-of-range dates explicit so they cannot become daily alarms.
+  if (!unusedTokens.length && !charsLeftOver) return { start, label };
 }
 
 function getCardTaskProgress(stateManager: StateManager, data: ItemData) {
@@ -74,7 +101,7 @@ function getCardTaskProgress(stateManager: StateManager, data: ItemData) {
   if (!statuses.length) return undefined;
   const done = getTaskStatusDone();
   return {
-    completed: statuses.filter((status) => status === 'x' || status === 'X' || status === done).length,
+    completed: statuses.filter((status) => isDoneStatus(status, done)).length,
     total: statuses.length,
   };
 }
@@ -186,26 +213,22 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
         return true;
       }
 
-      if (genericNode.type === 'date' || genericNode.type === 'dateLink') {
-        itemData.metadata.dateStr = (genericNode as DateNode).date;
-
-        if (moveDates) {
-          title = markRangeForDeletion(title, {
-            start: node.position.start.offset - itemBoundary.start,
-            end: node.position.end.offset - itemBoundary.start,
-          });
+      const isDate = genericNode.type === 'date' || genericNode.type === 'dateLink';
+      const isTime = genericNode.type === 'time';
+      const linkedDate =
+        node.type === 'link' && getLinkedDate(stateManager, node, itemContent, itemBoundary.start);
+      if (isDate || isTime || linkedDate) {
+        const start = linkedDate ? linkedDate.start : node.position.start.offset - itemBoundary.start;
+        const end = node.position.end.offset - itemBoundary.start;
+        const token = getScheduleToken(itemContent, start, end);
+        if (isTime) {
+          itemData.metadata.timeStr = (genericNode as TimeNode).time;
+          itemData.metadata.timeToken = token;
+        } else {
+          itemData.metadata.dateStr = linkedDate ? linkedDate.label : (genericNode as DateNode).date;
+          itemData.metadata.dateToken = token;
         }
-        return true;
-      }
-
-      if (genericNode.type === 'time') {
-        itemData.metadata.timeStr = (genericNode as TimeNode).time;
-        if (moveDates) {
-          title = markRangeForDeletion(title, {
-            start: node.position.start.offset - itemBoundary.start,
-            end: node.position.end.offset - itemBoundary.start,
-          });
-        }
+        if (moveDates) title = markRangeForDeletion(title, { start, end });
         return true;
       }
 

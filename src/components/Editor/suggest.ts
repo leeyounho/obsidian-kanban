@@ -173,7 +173,7 @@ export class TimeSuggest extends EditorSuggest<string> {
     return {
       start: {
         line: cursor.line,
-        ch: cursor.ch - match[1].length - timeTrigger.length,
+        ch: cursor.ch - match[0].trimStart().length,
       },
       end: cursor,
       query: match[1],
@@ -203,9 +203,17 @@ export class TimeSuggest extends EditorSuggest<string> {
     if (!stateManager) return;
 
     const timeTrigger = stateManager.getSetting('time-trigger');
-    const replacement = `${timeTrigger}{${value}} `;
+    const line = context.editor.getLine(context.end.line);
+    const end = { ...context.end };
+    if (line.startsWith(`${timeTrigger}{`, context.start.ch)) {
+      // Include the closing brace inserted by the editor and any remaining clock digits.
+      const suffix = line.slice(end.ch).match(/^[\d:.]*}/);
+      if (suffix) end.ch += suffix[0].length;
+    }
+    const space = /\s/.test(line.charAt(end.ch)) ? '' : ' ';
+    const replacement = `${timeTrigger}{${value}}${space}`;
 
-    context.editor.replaceRange(replacement, context.start, context.end);
+    context.editor.replaceRange(replacement, context.start, end);
     context.editor.setCursor({
       line: context.start.line,
       ch: context.start.ch + replacement.length,

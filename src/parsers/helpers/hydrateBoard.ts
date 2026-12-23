@@ -1,6 +1,6 @@
 import { moment } from 'obsidian';
 import { StateManager } from 'src/StateManager';
-import { c, escapeRegExpStr, getDateColorFn } from 'src/components/helpers';
+import { c, escapeRegExpStr, getDateColorFn, parseCardTime } from 'src/components/helpers';
 import { Board, DataTypes, DateColor, Item, Lane } from 'src/components/types';
 import { Path } from 'src/dnd/types';
 import { getEntityFromPath } from 'src/dnd/util/data';
@@ -84,7 +84,7 @@ export function preprocessTitle(stateManager: StateManager, title: string) {
   title = title.replace(
     new RegExp(`(^|\\s)${escapeRegExpStr(timeTrigger)}{([^}]+)}`, 'g'),
     (match, space, content) => {
-      const parsed = moment(content, timeFormat);
+      const parsed = parseCardTime(content, timeFormat);
       if (!parsed.isValid()) return match;
       const attributes = editableAttributes(match.slice(space.length));
 
@@ -113,12 +113,13 @@ export function hydrateItem(stateManager: StateManager, item: Item) {
   metadata.time = undefined;
 
   if (timeStr) {
-    let time = moment(timeStr, stateManager.getSetting('time-format'));
+    let time = parseCardTime(timeStr, stateManager.getSetting('time-format'));
 
-    if (date) {
+    if (date && time.isValid()) {
       date.hour(time.hour());
       date.minute(time.minute());
       date.second(time.second());
+      date.millisecond(time.millisecond());
 
       time = date.clone();
     }

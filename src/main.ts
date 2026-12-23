@@ -25,7 +25,7 @@ import { registerExplorerPins } from './explorerPins';
 import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
 import { basicFrontmatter, frontmatterKey } from './parsers/common';
-import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
+import { getTaskStatusDone, isDoneStatus } from './parsers/helpers/inlineMetadata';
 import { defaultFlashTaskbar, getCardAlarmLeadTimes } from './settingHelpers';
 
 interface WindowRegistry {
@@ -124,13 +124,14 @@ export default class KanbanPlugin extends Plugin {
       const since = lastCheck;
       lastCheck = now;
       const leadTimes = getCardAlarmLeadTimes(this.settings);
+      const done = getTaskStatusDone();
       const active = new Map<string, string>();
       let newlyDue = false;
       for (const manager of this.stateManagers.values()) {
         for (const lane of manager.state?.children ?? []) {
           for (const { id, data } of lane.children) {
             const { date, time } = data.metadata;
-            const complete = data.checked && data.checkChar === getTaskStatusDone();
+            const complete = data.checked && isDoneStatus(data.checkChar, done);
             if (complete || !time?.isValid()) continue;
 
             const alarm = selectCardAlarm({
