@@ -926,6 +926,10 @@ button.kanban-plugin__new-item-button {
 .kanban-plugin__linked-task-progress {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+
+  .kanban-plugin__date {
+    margin-inline-start: 3px;
+  }
 }
 
 .kanban-plugin__item-metadata .is-button {
@@ -1957,6 +1961,16 @@ body:not(.native-scrollbars) .kanban-plugin__scroll-container::-webkit-scrollbar
   > span,
   > a {
     padding-inline: var(--size-2-1);
+  }
+}
+
+.kanban-plugin__date.kanban-plugin__note-schedule {
+  white-space: nowrap;
+
+  > a.internal-link,
+  > a.internal-link.is-unresolved {
+    color: inherit;
+    opacity: 1;
   }
 }
 

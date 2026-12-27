@@ -4,6 +4,14 @@ Custom Kanban is my fork of [mgmeyers's obsidian-kanban](https://github.com/mgme
 
 Go to **Settings → Custom Kanban → Custom settings** to configure the added features. You can turn task progress, note pinning, and Windows taskbar alerts on or off there. I also changed some defaults to suit my preferences. For example, list titles hide card counts by default, and new cards are added at the top using `Prepend (compact)`. You can change these defaults in the settings.
 
+In a card or a regular Markdown note, type `@` to pick a date or `@@` to pick a time. Start at the beginning of a line or after a space. Notes use the plugin's global settings. Cards use the board's overrides.
+
+In Live Preview and Reading view, notes display Kanban dates and times with your configured formatting and colors. In Live Preview, click a date or time to edit its Markdown, or move the cursor into the tag. Daily-note links still open the linked note. Source mode and code blocks show the original text.
+
+When task progress is enabled, the count includes tasks on the card and in its linked note. The schedule beside the count comes only from unfinished tasks in the linked note. Use Kanban tags on the checkbox line, for example `- [ ] Review @{2026-12-29} @@{15:00}`. Plain dates, emoji dates, comments and inline code are ignored.
+
+Kanban shows the date closest to today, preferring the upcoming date in a tie. On a line with several dates, each date starts a new group of times. A time before the first date belongs to that date. A time by itself counts as today's schedule and displays only the time. The board's date colors and display formats apply.
+
 ## AI prompts in the desktop editor
 
 Under **Custom settings → Editor AI prompt → Editor connection**, select **OpenAI-compatible API** or **Ollama API**. OpenAI-compatible connections use the Chat Completions URL and the API key in `OPENAI_API_KEY` by default. For Ollama, the default endpoint is `http://localhost:11434/api/chat`; leave the key environment variable blank for a local server.

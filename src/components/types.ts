@@ -65,6 +65,12 @@ export interface FileMetadata {
   [k: string]: PageData;
 }
 
+export interface PendingLinkedTasks {
+  path: string;
+  mtime: number;
+  lines: number[];
+}
+
 export interface ItemMetadata {
   dateStr?: string;
   dateToken?: ScheduleToken;
@@ -75,7 +81,7 @@ export interface ItemMetadata {
   tags?: string[];
   fileAccessor?: FileAccessor;
   file?: TFile | null;
-  taskProgress?: { completed: number; total: number };
+  taskProgress?: { completed: number; total: number; pendingLinkedTasks?: PendingLinkedTasks };
   fileMetadata?: FileMetadata;
   fileMetadataOrder?: string[];
   inlineMetadata?: InlineField[];

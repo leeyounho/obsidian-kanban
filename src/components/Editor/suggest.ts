@@ -1,3 +1,4 @@
+import type { EditorView } from '@codemirror/view';
 import {
   App,
   Editor,
@@ -10,29 +11,59 @@ import {
 } from 'obsidian';
 
 import KanbanPlugin from '../../main';
+import { scheduleEdit } from '../../parsers/helpers/scheduleToken';
+import { getNoteScheduleSettings } from '../../settingHelpers';
 import { buildTimeArray } from '../Item/helpers';
-import { c, escapeRegExpStr } from '../helpers';
-import { applyDate, constructDatePicker, toNextMonth, toPreviousMonth } from './datepicker';
+import { c } from '../helpers';
+import { constructDatePicker, toNextMonth, toPreviousMonth, wrapDate } from './datepicker';
 import { Instance } from './flatpickr/types/instance';
+import { isScheduleExcluded } from './noteSchedule';
+
+function getEditorSettings(plugin: KanbanPlugin, file: TFile) {
+  const board = plugin.getStateManager(file);
+  if (board) return board;
+  if (file?.extension === 'md') return getNoteScheduleSettings(plugin.app, plugin.settings);
+}
+
+function applySchedule(context: EditorSuggestContext, trigger: string, value: string) {
+  const { editor, start, end } = context;
+  const line = start.line;
+  const edit = scheduleEdit(editor.getLine(line), start.ch, end.ch, trigger, value);
+  if (!edit) return;
+  editor.replaceRange(edit.text, { line, ch: edit.from }, { line, ch: edit.to });
+  editor.setCursor({ line, ch: edit.from + edit.text.length });
+  editor.focus();
+}
+
+function canSuggest(editor: Editor & { cm?: EditorView }, cursor: EditorPosition, ch: number) {
+  if (ch < 0 || (ch > 0 && !/\s/.test(editor.getLine(cursor.line)[ch - 1]))) return false;
+  const state = editor.cm?.state;
+  return !state || !isScheduleExcluded(state, editor.posToOffset({ line: cursor.line, ch }));
+}
 
 export function matchTimeTrigger(timeTrigger: string, editor: Editor, cursor: EditorPosition) {
-  const textCtx = (editor.getLine(cursor.line) || '').slice(0, cursor.ch);
-  const timeTriggerRegex = new RegExp(`(?:^|\\s)${escapeRegExpStr(timeTrigger)}{?([^}]*)$`);
-  return textCtx.match(timeTriggerRegex);
+  const text = editor.getLine(cursor.line).slice(0, cursor.ch);
+  const start = text.lastIndexOf(timeTrigger);
+  if (start < 0) return null;
+  const query = text.slice(start + timeTrigger.length).replace(/^\{/, '');
+  if (/[{}]/.test(query) || !canSuggest(editor, cursor, start)) return null;
+  return { start, query };
 }
 
 export function matchDateTrigger(dateTrigger: string, editor: Editor, cursor: EditorPosition) {
-  const textCtx = (editor.getLine(cursor.line) || '').slice(0, cursor.ch);
-  const dateTriggerRegex = new RegExp(`(?:^|\\s)${escapeRegExpStr(dateTrigger)}{?([^}]*)$`);
-  return textCtx.match(dateTriggerRegex);
+  const line = editor.getLine(cursor.line);
+  const ch = cursor.ch - dateTrigger.length;
+  return (
+    line.startsWith(dateTrigger, ch) && line[cursor.ch] !== '[' && canSuggest(editor, cursor, ch)
+  );
 }
 
 export class DateSuggest extends EditorSuggest<[]> {
   plugin: KanbanPlugin;
   app: App;
 
-  get stateManager() {
-    return this.context ? this.plugin.stateManagers.get(this.context.file) : null;
+  get settings() {
+    return this.context ? getEditorSettings(this.plugin, this.context.file) : null;
   }
 
   constructor(app: App, plugin: KanbanPlugin) {
@@ -82,16 +113,7 @@ export class DateSuggest extends EditorSuggest<[]> {
     this.scope.register([], 'ArrowUp', () => move('up'));
 
     this.scope.register([], 'Enter', () => {
-      const selectedDates = this.datepicker.selectedDates;
-      const ctx = this.context;
-
-      if (selectedDates.length) {
-        applyDate(ctx, this.stateManager, selectedDates[0]);
-      } else {
-        applyDate(ctx, this.stateManager, new Date());
-      }
-
-      this.close();
+      this.chooseDate(this.datepicker?.selectedDates[0] ?? new Date());
       return false;
     });
 
@@ -99,6 +121,13 @@ export class DateSuggest extends EditorSuggest<[]> {
       this.close();
       return false;
     });
+  }
+
+  private chooseDate(date: Date) {
+    const { context, settings } = this;
+    if (!context || !settings || !date) return;
+    applySchedule(context, settings.getSetting('date-trigger'), wrapDate(settings, date));
+    this.close();
   }
 
   getSuggestions(): [] {
@@ -111,29 +140,41 @@ export class DateSuggest extends EditorSuggest<[]> {
 
   datepicker: Instance = null;
   showSuggestions() {
-    const { datepicker, suggestEl, context, stateManager } = this;
-    if (!datepicker && stateManager) {
+    const { datepicker, suggestEl, settings } = this;
+    if (!datepicker && settings) {
       suggestEl.empty();
       suggestEl.addClasses([c('date-picker'), c('ignore-click-outside')]);
-      constructDatePicker(context, stateManager, suggestEl, (picker) => {
-        this.datepicker = picker;
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-ignore
-        this.updatePosition(true);
-      });
+      constructDatePicker(
+        settings,
+        suggestEl,
+        (date) => this.chooseDate(date),
+        (picker) => {
+          this.datepicker = picker;
+          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+          // @ts-ignore
+          this.updatePosition(true);
+        }
+      );
     }
   }
 
   onTrigger(cursor: EditorPosition, editor: Editor, file: TFile): EditorSuggestTriggerInfo | null {
-    const stateManager = this.plugin.getStateManager(file);
-    if (!stateManager) return null;
+    const settings = getEditorSettings(this.plugin, file);
+    if (!settings) return null;
 
-    const dateTrigger = stateManager.getSetting('date-trigger');
-    const match = matchDateTrigger(dateTrigger, editor, cursor);
-    if (!match) return null;
+    const dateTrigger = settings.getSetting('date-trigger');
+    if (!matchDateTrigger(dateTrigger, editor, cursor)) return null;
+    const start = cursor.ch - dateTrigger.length;
+    const timeTrigger = settings.getSetting('time-trigger');
+    if (
+      timeTrigger.length > dateTrigger.length &&
+      editor.getLine(cursor.line).startsWith(timeTrigger, start)
+    ) {
+      return null;
+    }
 
     return {
-      start: { line: cursor.line, ch: cursor.ch - dateTrigger.length },
+      start: { line: cursor.line, ch: start },
       end: cursor,
       query: dateTrigger,
     };
@@ -145,14 +186,16 @@ export class DateSuggest extends EditorSuggest<[]> {
     if (this.datepicker) {
       this.datepicker.destroy();
       this.datepicker = null;
-      this.suggestEl.empty();
     }
+    this.suggestEl.empty();
   }
 }
 
 export class TimeSuggest extends EditorSuggest<string> {
   plugin: KanbanPlugin;
-  times: string[];
+  private times: string[] = [];
+  private format: string;
+  private locale: string;
 
   constructor(app: App, plugin: KanbanPlugin) {
     super(app);
@@ -161,32 +204,35 @@ export class TimeSuggest extends EditorSuggest<string> {
   }
 
   onTrigger(cursor: EditorPosition, editor: Editor, file: TFile): EditorSuggestTriggerInfo {
-    const stateManager = this.plugin.getStateManager(file);
-    if (!stateManager) return null;
+    const settings = getEditorSettings(this.plugin, file);
+    if (!settings) return null;
 
-    const timeTrigger = stateManager.getSetting('time-trigger');
+    const timeTrigger = settings.getSetting('time-trigger');
     const match = matchTimeTrigger(timeTrigger, editor, cursor);
     if (!match) return null;
 
-    this.times = buildTimeArray(stateManager);
+    const format = settings.getSetting('time-format');
+    const locale = moment.locale();
+    if (this.format !== format || this.locale !== locale) {
+      this.times = buildTimeArray(settings);
+      this.format = format;
+      this.locale = locale;
+    }
+    if (!this.times.some((time) => this.matches(time, match.query))) return null;
 
     return {
-      start: {
-        line: cursor.line,
-        ch: cursor.ch - match[0].trimStart().length,
-      },
+      start: { line: cursor.line, ch: match.start },
       end: cursor,
-      query: match[1],
+      query: match.query,
     };
   }
 
-  getSuggestions(context: EditorSuggestContext): string[] | Promise<string[]> {
-    const stateManager = this.plugin.getStateManager(context.file);
-    if (!stateManager) return [];
+  private matches(time: string, query: string) {
+    return time.startsWith(query) || time.startsWith('0' + query);
+  }
 
-    return this.times.filter((t) => {
-      return t.startsWith(context.query) || t.startsWith('0' + context.query);
-    });
+  getSuggestions(context: EditorSuggestContext) {
+    return this.times.filter((time) => this.matches(time, context.query));
   }
 
   renderSuggestion(value: string, el: HTMLElement): void {
@@ -199,30 +245,9 @@ export class TimeSuggest extends EditorSuggest<string> {
 
   selectSuggestion(value: string): void {
     const { context, plugin } = this;
-    const stateManager = plugin.getStateManager(context.file);
-    if (!stateManager) return;
-
-    const timeTrigger = stateManager.getSetting('time-trigger');
-    const line = context.editor.getLine(context.end.line);
-    const end = { ...context.end };
-    if (line.startsWith(`${timeTrigger}{`, context.start.ch)) {
-      // Include the closing brace inserted by the editor and any remaining clock digits.
-      const suffix = line.slice(end.ch).match(/^[\d:.]*}/);
-      if (suffix) end.ch += suffix[0].length;
-    }
-    const space = /\s/.test(line.charAt(end.ch)) ? '' : ' ';
-    const replacement = `${timeTrigger}{${value}}${space}`;
-
-    context.editor.replaceRange(replacement, context.start, end);
-    context.editor.setCursor({
-      line: context.start.line,
-      ch: context.start.ch + replacement.length,
-    });
-    context.editor.focus();
-  }
-
-  close(): void {
-    super.close();
-    this.times = null;
+    if (!context) return;
+    const settings = getEditorSettings(plugin, context.file);
+    if (!settings) return;
+    applySchedule(context, settings.getSetting('time-trigger'), `{${value}}`);
   }
 }

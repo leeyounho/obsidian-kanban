@@ -1,5 +1,5 @@
 import { EditorView } from '@codemirror/view';
-import { moment } from 'obsidian';
+import { TFile, moment } from 'obsidian';
 import { memo } from 'preact/compat';
 import {
   Dispatch,
@@ -9,12 +9,14 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from 'preact/hooks';
 import { StateManager } from 'src/StateManager';
 import { useNestedEntityPath } from 'src/dnd/components/Droppable';
 import { Path } from 'src/dnd/types';
 import { t } from 'src/lang/helpers';
 import { getTaskStatusDone, toggleTaskString } from 'src/parsers/helpers/inlineMetadata';
+import { LinkedTaskSchedule, getNearestLinkedTaskDate } from 'src/parsers/helpers/linkedTaskDate';
 
 import { MarkdownEditor, allowNewLine } from '../Editor/MarkdownEditor';
 import {
@@ -23,8 +25,8 @@ import {
 } from '../MarkdownRenderer/MarkdownRenderer';
 import { KanbanContext, SearchContext } from '../context';
 import { c, useGetDateColorFn, useGetTagColorFn } from '../helpers';
-import { EditState, EditingState, Item, isEditing } from '../types';
-import { DateAndTime, RelativeDate } from './DateAndTime';
+import { DateColor, EditState, EditingState, Item, PendingLinkedTasks, isEditing } from '../types';
+import { DateAndTime, DateBadge, RelativeDate } from './DateAndTime';
 import { InlineMetadata } from './InlineMetadata';
 import {
   InlinePickerTarget,
@@ -191,6 +193,54 @@ export function Tags({
   );
 }
 
+function LinkedTaskDate({
+  tasks,
+  stateManager,
+  getDateColor,
+}: {
+  tasks: PendingLinkedTasks;
+  stateManager: StateManager;
+  getDateColor: (date: moment.Moment) => DateColor;
+}) {
+  const { vault } = stateManager.app;
+  const displayFormat = stateManager.useSetting('date-display-format');
+  const timeFormat = stateManager.useSetting('time-format');
+  const [schedule, setSchedule] = useState<LinkedTaskSchedule>();
+
+  useEffect(() => {
+    const file = vault.getAbstractFileByPath(tasks.path);
+    if (!(file instanceof TFile)) {
+      setSchedule(undefined);
+      return;
+    }
+    let cancelled = false;
+    vault.cachedRead(file).then(
+      (content) => {
+        if (cancelled) return;
+        setSchedule(getNearestLinkedTaskDate(content, tasks.lines, stateManager));
+      },
+      () => {
+        if (!cancelled) setSchedule(undefined);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [vault, tasks, stateManager]);
+
+  if (!schedule) return null;
+  const { value, hasDate, hasTime } = schedule;
+  return (
+    <DateBadge dateColor={getDateColor(value)}>
+      <span title={t('Nearest scheduled task in the linked note')}>
+        {hasDate && value.format(displayFormat)}
+        {hasDate && hasTime && ' '}
+        {hasTime && value.format(timeFormat)}
+      </span>
+    </DateBadge>
+  );
+}
+
 export const ItemContent = memo(function ItemContent({
   item,
   editState,
@@ -319,11 +369,18 @@ export const ItemContent = memo(function ItemContent({
       {(showMetadata || progress) && (
         <div className={c('item-metadata')}>
           {progress && (
-            <span
-              className={c('linked-task-progress')}
-              title={t('Completed tasks in the card and linked note')}
-            >
-              {progress.completed}/{progress.total}
+            <span className={c('linked-task-progress')}>
+              <span title={t('Completed tasks in the card and linked note')}>
+                {progress.completed}/{progress.total}
+              </span>{' '}
+              {progress.pendingLinkedTasks && (
+                <LinkedTaskDate
+                  key={progress.pendingLinkedTasks.path}
+                  tasks={progress.pendingLinkedTasks}
+                  stateManager={stateManager}
+                  getDateColor={getDateColor}
+                />
+              )}
             </span>
           )}
           {showMetadata && (

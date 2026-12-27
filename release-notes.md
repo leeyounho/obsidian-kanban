@@ -1,8 +1,8 @@
-Custom Kanban 2.0.58
+Custom Kanban 2.0.59
 
-- Add, edit, or remove a time from the card menu without selecting a date. On Windows, unfinished time-only cards on open boards use the current local date and repeat daily.
-- Fixed reminders that could fire for completed `[X]` cards, future dates linked to daily notes with Markdown links, or invalid times interpreted as midnight.
-- Fixed AM/PM handling across English and Korean time formats and removed extra characters left by time autocomplete.
-- Date and time edits now target the scheduled entry even when a card has multiple times or the daily-note link setting has changed.
+- Type `@` to pick a date or `@@` to pick a time in regular Markdown notes. Live Preview and Reading view show Kanban badges with your configured formats and colors.
+- See the nearest scheduled task beside the checklist count on a card. Only unfinished tasks in the linked note with Kanban date or time tags contribute to that schedule. The display refreshes when the local day changes.
+- Calendar clicks keep the editor focused. Editing a time replaces the existing value, and dates on the same task line keep their own times.
+- Code examples and comments are excluded from the linked task schedule. Daily-note links remain clickable.
 
 On Windows, extract `Kanban-local-windows.zip` and run `Install-Kanban.cmd`.

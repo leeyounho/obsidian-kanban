@@ -80,29 +80,43 @@ function getLinkedDate(stateManager: StateManager, node: Link, content: string, 
 function getCardTaskProgress(stateManager: StateManager, data: ItemData) {
   const { fileAccessor } = data.metadata;
   const cache = stateManager.app.metadataCache;
-  const file = fileAccessor && cache.getFirstLinkpathDest(fileAccessor.target, stateManager.file.path);
+  const file =
+    fileAccessor && cache.getFirstLinkpathDest(fileAccessor.target, stateManager.file.path);
   const linkedItems = file && cache.getFileCache(file)?.listItems;
-  const statuses: string[] = [];
+  const hasCardTasks = /\[[^\]\r\n]\]/.test(data.titleRaw);
+  if (!linkedItems?.length && !hasCardTasks) return undefined;
 
-  for (const { task } of linkedItems || []) {
-    if (task !== undefined) statuses.push(task);
+  const done = getTaskStatusDone();
+  const lines: number[] = [];
+  let completed = 0;
+  let total = 0;
+  for (const { task, position } of linkedItems || []) {
+    if (task === undefined) continue;
+    total++;
+    if (isDoneStatus(task, done)) completed++;
+    else lines.push(position.start.line);
   }
 
-  if (/\[[^\]\r\n]\]/.test(data.titleRaw)) {
+  if (hasCardTasks) {
     const content = fromMarkdown(data.titleRaw, {
       extensions: [gfmTaskListItem],
       mdastExtensions: [gfmTaskListItemFromMarkdown],
     });
     visit(content, 'listItem', (node: TaskItem) => {
-      if (node.checkChar !== undefined) statuses.push(node.checkChar);
+      if (node.checkChar === undefined) return;
+      total++;
+      if (isDoneStatus(node.checkChar, done)) completed++;
     });
   }
 
-  if (!statuses.length) return undefined;
-  const done = getTaskStatusDone();
+  if (!total) return undefined;
   return {
-    completed: statuses.filter((status) => isDoneStatus(status, done)).length,
-    total: statuses.length,
+    completed,
+    total,
+    // A date-only edit needs to update the card even when counts and line numbers match.
+    pendingLinkedTasks: lines.length
+      ? { path: file.path, mtime: file.stat.mtime, lines }
+      : undefined,
   };
 }
 

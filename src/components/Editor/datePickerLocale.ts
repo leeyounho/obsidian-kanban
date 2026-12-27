@@ -30,13 +30,11 @@ const localeMap: { [k: string]: CustomLocale } = {
   'zh-tw': l10n.zh_tw,
 };
 
-const locale = localeMap[moment.locale()];
-
-export function getDefaultLocale(stateManager?: StateManager) {
+export function getDefaultLocale(stateManager?: Pick<StateManager, 'getSetting'>) {
   const firstDayOfWeek = stateManager?.getSetting('date-picker-week-start');
-  const curLocale = locale || localeMap.en;
+  const curLocale = localeMap[moment.locale()] || localeMap.en;
 
-  if (firstDayOfWeek) {
+  if (firstDayOfWeek != null) {
     return {
       ...curLocale,
       firstDayOfWeek,

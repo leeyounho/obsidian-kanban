@@ -2,12 +2,12 @@ import { FileWithPath, fromEvent } from 'file-selector';
 import { Platform, TFile, TFolder, htmlToMarkdown, moment, parseLinktext, setIcon } from 'obsidian';
 import { StateManager } from 'src/StateManager';
 import { Path } from 'src/dnd/types';
-import { buildLinkToDailyNote } from 'src/helpers';
 import { getTaskStatusDone } from 'src/parsers/helpers/inlineMetadata';
 import { replaceScheduleToken } from 'src/parsers/helpers/scheduleToken';
 
 import { BoardModifiers } from '../../helpers/boardModifiers';
 import { getDefaultLocale } from '../Editor/datePickerLocale';
+import { wrapDate } from '../Editor/datepicker';
 import flatpickr from '../Editor/flatpickr';
 import { Instance } from '../Editor/flatpickr/types/instance';
 import { c, escapeRegExpStr } from '../helpers';
@@ -112,18 +112,10 @@ export function constructMenuDatePickerOnChange({
   target,
   path,
 }: ConstructMenuDatePickerOnChangeParams) {
-  const dateFormat = stateManager.getSetting('date-format');
-  const shouldLinkDates = stateManager.getSetting('link-date-to-daily-note');
   const dateTrigger = stateManager.getSetting('date-trigger');
 
   return (dates: Date[]) => {
-    const date = dates[0];
-    const formattedDate = moment(date).format(dateFormat);
-    const wrappedDate = shouldLinkDates
-      ? buildLinkToDailyNote(stateManager.app, formattedDate)
-      : `{${formattedDate}}`;
-
-    const replacement = `${dateTrigger}${wrappedDate}`;
+    const replacement = dateTrigger + wrapDate(stateManager, dates[0]);
     let titleRaw = item.data.titleRaw;
 
     if (target) {
@@ -140,7 +132,7 @@ export function constructMenuDatePickerOnChange({
 
 const timeStepMinutes = 5;
 
-export function buildTimeArray(stateManager: StateManager) {
+export function buildTimeArray(stateManager: Pick<StateManager, 'getSetting'>) {
   const format = stateManager.getSetting('time-format');
   const time: string[] = [];
 

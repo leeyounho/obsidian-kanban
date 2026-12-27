@@ -1,5 +1,6 @@
 import classcat from 'classcat';
 import { getLinkpath, moment } from 'obsidian';
+import { ComponentChildren } from 'preact';
 import { JSX, useMemo } from 'preact/compat';
 import { StateManager } from 'src/StateManager';
 import { t } from 'src/lang/helpers';
@@ -53,6 +54,32 @@ interface DateAndTimeProps {
   onEditTime?: JSX.MouseEventHandler<HTMLSpanElement>;
   filePath: string;
   getDateColor: (date: moment.Moment) => DateColor;
+}
+
+export function DateBadge({
+  dateColor,
+  children,
+}: {
+  dateColor: DateColor;
+  children: ComponentChildren;
+}) {
+  return (
+    <span
+      style={
+        dateColor && {
+          '--date-color': dateColor.color,
+          '--date-background-color': dateColor.backgroundColor,
+        }
+      }
+      className={classcat([
+        c('item-metadata-date-wrapper'),
+        c('date'),
+        { 'has-background': !!dateColor?.backgroundColor },
+      ])}
+    >
+      {children}
+    </span>
+  );
 }
 
 export function DateAndTime({
@@ -113,21 +140,7 @@ export function DateAndTime({
   }
 
   return (
-    <span
-      style={
-        dateColor && {
-          '--date-color': dateColor.color,
-          '--date-background-color': dateColor.backgroundColor,
-        }
-      }
-      className={classcat([
-        c('item-metadata-date-wrapper'),
-        c('date'),
-        {
-          'has-background': !!dateColor?.backgroundColor,
-        },
-      ])}
-    >
+    <DateBadge dateColor={dateColor}>
       {hasDate && (
         <>
           <span
@@ -147,6 +160,6 @@ export function DateAndTime({
           {timeDisplayStr}
         </span>
       )}
-    </span>
+    </DateBadge>
   );
 }

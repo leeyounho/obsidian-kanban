@@ -9,6 +9,7 @@ const lang: Partial<Lang> = {
   'File explorer': '파일 탐색기',
   'Show card and linked note task progress': '카드와 연결된 노트의 작업 진행률 표시',
   'Completed tasks in the card and linked note': '카드와 연결된 노트에서 완료한 작업',
+  'Nearest scheduled task in the linked note': '연결된 노트의 미완료 작업 중 가장 가까운 일정',
   'Show date and time actions in the card menu': '카드 메뉴에 날짜·시간 작업 표시',
   'Pin notes in File explorer': '파일 탐색기에서 노트 고정',
   'Pin note to top': '노트를 맨 위에 고정',

@@ -19,6 +19,7 @@ import { KanbanSettings, KanbanSettingsTab } from './Settings';
 import { StateManager } from './StateManager';
 import { selectCardAlarm } from './cardAlarm';
 import { createAiEditorExtension } from './components/Editor/aiPrompt';
+import { registerNoteSchedules } from './components/Editor/noteSchedule';
 import { DateSuggest, TimeSuggest } from './components/Editor/suggest';
 import { getParentWindow } from './dnd/util/getWindow';
 import { registerExplorerPins } from './explorerPins';
@@ -233,6 +234,19 @@ export default class KanbanPlugin extends Plugin {
 
     this.registerEditorSuggest(new TimeSuggest(this.app, this));
     this.registerEditorSuggest(new DateSuggest(this.app, this));
+    const refreshNoteSchedules = registerNoteSchedules(this);
+
+    // A linked task can become the nearest one at midnight without a file edit.
+    let today = new Date().toDateString();
+    this.registerInterval(
+      window.setInterval(() => {
+        const day = new Date().toDateString();
+        if (day === today) return;
+        today = day;
+        refreshNoteSchedules();
+        this.stateManagers.forEach((manager) => manager.forceRefresh());
+      }, 60_000)
+    );
 
     this.registerEvent(
       this.app.workspace.on('window-open', (_: any, win: Window) => {
@@ -250,7 +264,17 @@ export default class KanbanPlugin extends Plugin {
       onSettingsChange: async (newSettings) => {
         const alarmChanged = this.settings['flash-taskbar'] !== newSettings['flash-taskbar'];
         const pinsChanged = this.settings['pin-explorer-notes'] !== newSettings['pin-explorer-notes'];
+        const scheduleKeys: (keyof KanbanSettings)[] = [
+          'date-trigger',
+          'time-trigger',
+          'date-format',
+          'date-display-format',
+          'time-format',
+          'date-colors',
+        ];
+        const schedulesChanged = scheduleKeys.some((key) => this.settings[key] !== newSettings[key]);
         this.settings = newSettings;
+        if (schedulesChanged) refreshNoteSchedules();
         if (pinsChanged) refreshExplorerPins();
         if (alarmChanged) this.updateCardAlarm();
         await this.saveSettings();

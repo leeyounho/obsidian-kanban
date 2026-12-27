@@ -1,4 +1,4 @@
-import { EditorSuggestContext, moment } from 'obsidian';
+import { moment } from 'obsidian';
 import { StateManager } from 'src/StateManager';
 import { buildLinkToDailyNote } from 'src/helpers';
 
@@ -6,44 +6,43 @@ import { getDefaultLocale } from './datePickerLocale';
 import flatpickr from './flatpickr';
 import { Instance } from './flatpickr/types/instance';
 
-export function applyDate(ctx: EditorSuggestContext, stateManager: StateManager, date: Date) {
+type DatePickerSettings = Pick<StateManager, 'app' | 'getSetting'>;
+
+export function wrapDate(stateManager: DatePickerSettings, date: Date) {
   const dateFormat = stateManager.getSetting('date-format');
-  const dateTrigger = stateManager.getSetting('date-trigger');
   const shouldLinkDates = stateManager.getSetting('link-date-to-daily-note');
 
   const formattedDate = moment(date).format(dateFormat);
-  const wrappedDate = shouldLinkDates
+  return shouldLinkDates
     ? buildLinkToDailyNote(stateManager.app, formattedDate)
-    : `{${formattedDate}} `;
-
-  const start = { line: ctx.start.line, ch: ctx.start.ch + dateTrigger.length };
-
-  ctx.editor.replaceRange(wrappedDate, start, ctx.end);
-  ctx.editor.setCursor({
-    line: start.line,
-    ch: start.ch + wrappedDate.length,
-  });
-  ctx.editor.focus();
+    : `{${formattedDate}}`;
 }
 
 export function constructDatePicker(
-  ctx: EditorSuggestContext,
-  stateManager: StateManager,
+  stateManager: DatePickerSettings,
   div: HTMLElement,
+  select: (date: Date) => void,
   cb: (picker: Instance) => void
 ) {
   div.createEl('input', { type: 'text' }, (input) => {
-    div.win.setTimeout(() =>
+    div.win.setTimeout(() => {
+      // Obsidian attaches the popup after layout. Closing it first removes this input.
+      if (input.parentElement !== div) return;
       cb(
         flatpickr(input, {
           win: input.win,
           now: new Date(),
           inline: true,
           locale: getDefaultLocale(stateManager),
-          onChange: (dates) => applyDate(ctx, stateManager, dates[0]),
+          // Focusing the hidden input or an adjacent month's day dismisses
+          // Obsidian's editor suggestion before Flatpickr fires onChange.
+          closeOnSelect: false,
+          onDayCreate: (_dates, _value, _picker, day: HTMLElement) =>
+            day.removeAttribute('tabindex'),
+          onChange: ([date]) => select(date),
         })
-      )
-    );
+      );
+    });
   });
 }
 

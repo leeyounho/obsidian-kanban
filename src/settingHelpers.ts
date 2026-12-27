@@ -3,7 +3,7 @@ import update from 'immutability-helper';
 import { App, Setting, TFile, TFolder, Vault } from 'obsidian';
 
 import { KanbanSettings, SettingsManager } from './Settings';
-import { getTemplatePlugins } from './components/helpers';
+import { getDefaultDateFormat, getDefaultTimeFormat, getTemplatePlugins } from './components/helpers';
 import type { DateColor } from './components/types';
 import { t } from './lang/helpers';
 
@@ -22,6 +22,27 @@ export const defaultDateColors: DateColor[] = [
 export const defaultDateTrigger = '@';
 export const defaultTimeTrigger = '@@';
 export const defaultMetadataPosition = 'body';
+
+// Ordinary Markdown notes have no board state or per-board overrides.
+export function getNoteScheduleSettings(app: App, settings: KanbanSettings) {
+  const defaults: KanbanSettings = {
+    'date-trigger': defaultDateTrigger,
+    'time-trigger': defaultTimeTrigger,
+    get 'date-format'() {
+      return getDefaultDateFormat(app);
+    },
+    get 'time-format'() {
+      return getDefaultTimeFormat(app);
+    },
+  };
+  return {
+    app,
+    getSetting: <K extends keyof KanbanSettings>(key: K) => {
+      const value = settings[key];
+      return value === '' ? defaults[key] : value ?? defaults[key];
+    },
+  };
+}
 
 export function getCardAlarmLeadTimes(settings: KanbanSettings) {
   const selected = settings['card-alarm-lead-times'];
